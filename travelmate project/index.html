@@ -1,0 +1,3880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TravelMate – Trip Planning & Travel Diary</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,400&family=Nunito:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
+
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.min.js"></script>
+
+        <!-- Google Maps JS API - requires API key from user -->
+        <script async defer src="https://maps.googleapis.com/maps/api/js?key=YOUR_MAPS_API_KEY&libraries=places,geometry&callback=initGoogleMaps" id="google-maps-script"></script>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<style>
+:root {
+  --bg:        #0A1628;
+  --surface:   #0F1F38;
+  --surface2:  #152742;
+  --surface3:  #1C3357;
+  --border:    rgba(196,168,130,0.15);
+  --gold:      #E8C47B;
+  --gold2:     #C9931A;
+  --teal:      #2BBDAB;
+  --coral:     #FF6B4A;
+  --sage:      #52B788;
+  --text:      #EDF2F4;
+  --text2:     #8A99B0;
+  --text3:     #4A5A72;
+  --tan:       #C4A882;
+  --radius:    14px;
+  --radius-sm: 8px;
+  --shadow:    0 8px 32px rgba(0,0,0,0.4);
+  --shadow-sm: 0 2px 12px rgba(0,0,0,0.3);
+  --font-h:    'Cormorant Garamond', Georgia, serif;
+  --font-b:    'Nunito', sans-serif;
+  --transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body { background:var(--bg); color:var(--text); font-family:var(--font-b); min-height:100vh; overflow-x:hidden; }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width:6px; }
+::-webkit-scrollbar-track { background:var(--surface); }
+::-webkit-scrollbar-thumb { background:var(--surface3); border-radius:3px; }
+
+/* UTILITIES */
+.hidden { display:none !important; }
+.screen { min-height:100vh; }
+.flex { display:flex; }
+.flex-col { flex-direction:column; }
+.items-center { align-items:center; }
+.justify-center { justify-content:center; }
+.gap-1 { gap:8px; }
+.gap-2 { gap:16px; }
+.w-full { width:100%; }
+.text-gold { color:var(--gold); }
+.text-coral { color:var(--coral); }
+.text-sage { color:var(--sage); }
+.text-teal { color:var(--teal); }
+.text-muted { color:var(--text2); }
+.bold { font-weight:700; }
+.italic { font-style:italic; }
+
+/* BUTTONS */
+.btn {
+  font-family:var(--font-b); font-weight:600; font-size:0.9rem;
+  padding:10px 20px; border:none; border-radius:var(--radius-sm);
+  cursor:pointer; transition:var(--transition); display:inline-flex;
+  align-items:center; gap:8px; text-decoration:none;
+}
+.btn-gold {
+  background:linear-gradient(135deg, var(--gold), var(--gold2));
+  color:#0A1628;
+}
+.btn-gold:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(232,196,123,0.4); }
+.btn-outline {
+  background:transparent; color:var(--gold);
+  border:1px solid var(--border);
+}
+.btn-outline:hover { border-color:var(--gold); background:rgba(232,196,123,0.1); }
+.btn-teal { background:var(--teal); color:#fff; }
+.btn-teal:hover { background:#1fa898; transform:translateY(-1px); }
+.btn-coral { background:var(--coral); color:#fff; }
+.btn-coral:hover { background:#e5603f; }
+.btn-ghost { background:transparent; color:var(--text2); border:1px solid var(--border); }
+.btn-ghost:hover { color:var(--text); border-color:var(--text3); }
+.btn-sm { padding:6px 14px; font-size:0.8rem; }
+.btn-icon { padding:8px; border-radius:50%; }
+
+/* INPUT */
+.form-group { margin-bottom:16px; }
+.form-group label { display:block; font-size:0.82rem; font-weight:600; color:var(--text2); margin-bottom:6px; text-transform:uppercase; letter-spacing:0.05em; }
+.form-control {
+  width:100%; background:var(--surface3); border:1px solid var(--border);
+  color:var(--text); font-family:var(--font-b); font-size:0.92rem;
+  padding:10px 14px; border-radius:var(--radius-sm); outline:none;
+  transition:var(--transition);
+}
+.form-control:focus { border-color:var(--gold); box-shadow:0 0 0 3px rgba(232,196,123,0.15); }
+.form-control::placeholder { color:var(--text3); }
+select.form-control option { background:var(--surface2); }
+.form-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+
+/* CARDS */
+.card {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--radius); padding:20px; transition:var(--transition);
+}
+.card:hover { border-color:rgba(196,168,130,0.3); }
+
+/* BADGES */
+.badge {
+  font-size:0.72rem; font-weight:700; padding:3px 10px;
+  border-radius:20px; text-transform:uppercase; letter-spacing:0.05em;
+}
+.badge-gold { background:rgba(232,196,123,0.2); color:var(--gold); }
+.badge-teal { background:rgba(43,189,171,0.2); color:var(--teal); }
+.badge-coral { background:rgba(255,107,74,0.2); color:var(--coral); }
+.badge-sage { background:rgba(82,183,136,0.2); color:var(--sage); }
+
+/* TOAST */
+#toast-container {
+  position:fixed; top:20px; right:20px; z-index:9999;
+  display:flex; flex-direction:column; gap:8px;
+}
+.toast {
+  background:var(--surface2); border:1px solid var(--border);
+  border-left:4px solid var(--teal); padding:12px 20px;
+  border-radius:var(--radius-sm); font-size:0.88rem;
+  box-shadow:var(--shadow); animation:slideIn 0.3s ease;
+  max-width:320px;
+}
+.toast.error { border-left-color:var(--coral); }
+.toast.success { border-left-color:var(--sage); }
+@keyframes slideIn { from { transform:translateX(100px); opacity:0; } to { transform:none; opacity:1; } }
+
+/* ===== AUTH SCREEN ===== */
+#auth-screen {
+  min-height:100vh; display:flex; align-items:center; justify-content:center;
+  position:relative; overflow:hidden;
+  background:linear-gradient(135deg, #0A1628 0%, #0F2445 50%, #0A1628 100%);
+}
+.auth-bg {
+  position:absolute; inset:0; pointer-events:none;
+  background-image:
+    radial-gradient(ellipse at 20% 80%, rgba(43,189,171,0.08) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 20%, rgba(232,196,123,0.08) 0%, transparent 50%),
+    url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23C4A882' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+.auth-card {
+  position:relative; z-index:1; background:rgba(15,31,56,0.9);
+  border:1px solid var(--border); border-radius:24px;
+  padding:48px 40px; width:100%; max-width:420px;
+  box-shadow:var(--shadow); backdrop-filter:blur(20px);
+  animation:fadeUp 0.6s ease;
+}
+@keyframes fadeUp { from { transform:translateY(30px); opacity:0; } to { transform:none; opacity:1; } }
+.auth-logo {
+  text-align:center; margin-bottom:32px;
+}
+.auth-logo-icon {
+  width:64px; height:64px; margin:0 auto 12px;
+  background:linear-gradient(135deg, var(--gold), var(--gold2));
+  border-radius:20px; display:flex; align-items:center; justify-content:center;
+  font-size:28px; box-shadow:0 8px 24px rgba(232,196,123,0.3);
+}
+.auth-logo h1 {
+  font-family:var(--font-h); font-size:2.2rem; font-weight:700;
+  color:var(--text); letter-spacing:-0.02em;
+}
+.auth-logo p {
+  color:var(--text2); font-size:0.9rem; margin-top:4px; font-style:italic;
+}
+.auth-divider { text-align:center; color:var(--text3); font-size:0.8rem; margin:20px 0; }
+.google-btn {
+  width:100%; padding:13px 20px; background:rgba(255,255,255,0.05);
+  border:1px solid rgba(255,255,255,0.15); border-radius:var(--radius-sm);
+  color:var(--text); font-family:var(--font-b); font-size:0.95rem;
+  font-weight:600; cursor:pointer; transition:var(--transition);
+  display:flex; align-items:center; justify-content:center; gap:12px;
+}
+.google-btn:hover { background:rgba(255,255,255,0.1); border-color:rgba(255,255,255,0.3); transform:translateY(-1px); }
+.google-icon { width:20px; height:20px; }
+
+/* ===== NAV ===== */
+#app-nav {
+  position:fixed; top:0; left:0; right:0; z-index:100;
+  background:rgba(10,22,40,0.92); backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);
+  padding:0 24px; height:60px;
+  display:flex; align-items:center; justify-content:space-between;
+}
+.nav-logo { font-family:var(--font-h); font-size:1.4rem; font-weight:700; color:var(--text); cursor:pointer; display:flex; align-items:center; gap:8px; }
+.nav-logo span { color:var(--gold); }
+.nav-right { display:flex; align-items:center; gap:12px; }
+.nav-avatar {
+  width:36px; height:36px; border-radius:50%; cursor:pointer;
+  border:2px solid var(--gold); object-fit:cover;
+  background:var(--surface2); display:flex; align-items:center;
+  justify-content:center; font-weight:700; color:var(--gold);
+  font-size:0.85rem; overflow:hidden;
+}
+
+/* ===== DASHBOARD ===== */
+#dashboard-screen {
+  padding:80px 24px 40px;
+  max-width:1200px; margin:0 auto;
+}
+.dashboard-header {
+  padding:40px 0 32px;
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px;
+}
+.dashboard-header h2 {
+  font-family:var(--font-h); font-size:2.4rem; font-weight:700; color:var(--text);
+  line-height:1.1;
+}
+.dashboard-header h2 em { color:var(--gold); font-style:italic; }
+.dash-stats {
+  display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr));
+  gap:16px; margin-bottom:32px;
+}
+.stat-card {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--radius); padding:20px; text-align:center;
+}
+.stat-card .num {
+  font-family:var(--font-h); font-size:2.4rem; font-weight:700;
+  color:var(--gold); line-height:1;
+}
+.stat-card .lbl { font-size:0.8rem; color:var(--text2); margin-top:4px; text-transform:uppercase; letter-spacing:0.05em; }
+
+.trips-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fill, minmax(300px, 1fr));
+  gap:20px;
+}
+.trip-card {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--radius); overflow:hidden; cursor:pointer;
+  transition:var(--transition); position:relative;
+}
+.trip-card:hover { transform:translateY(-4px); box-shadow:var(--shadow); border-color:rgba(196,168,130,0.3); }
+.trip-card-cover {
+  height:140px; background:linear-gradient(135deg, var(--surface2), var(--surface3));
+  position:relative; display:flex; align-items:center; justify-content:center;
+  font-size:3rem; overflow:hidden;
+}
+.trip-card-cover::after {
+  content:''; position:absolute; inset:0;
+  background:linear-gradient(to bottom, transparent 50%, rgba(10,22,40,0.8));
+}
+.trip-card-body { padding:16px; }
+.trip-card-title { font-family:var(--font-h); font-size:1.3rem; font-weight:700; margin-bottom:4px; }
+.trip-card-sub { font-size:0.82rem; color:var(--text2); display:flex; align-items:center; gap:6px; }
+.trip-card-footer {
+  padding:12px 16px; border-top:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between;
+}
+.empty-state {
+  text-align:center; padding:80px 20px; color:var(--text2);
+}
+.empty-state .icon { font-size:3.5rem; margin-bottom:16px; }
+.empty-state h3 { font-family:var(--font-h); font-size:1.6rem; color:var(--text); margin-bottom:8px; }
+
+/* ===== TRIP DETAIL SCREEN ===== */
+#trip-screen {
+  padding-top:60px; min-height:100vh;
+}
+.trip-hero {
+  background:linear-gradient(to right, var(--surface), var(--surface2));
+  padding:40px 24px 0;
+  border-bottom:1px solid var(--border);
+  position:relative; overflow:hidden;
+}
+.trip-hero::before {
+  content:''; position:absolute; inset:0; pointer-events:none;
+  background:radial-gradient(ellipse at 80% 50%, rgba(43,189,171,0.06) 0%, transparent 60%);
+}
+.trip-hero-inner { max-width:1200px; margin:0 auto; }
+.trip-back {
+  display:inline-flex; align-items:center; gap:6px; color:var(--text2);
+  font-size:0.85rem; cursor:pointer; margin-bottom:20px; transition:var(--transition);
+}
+.trip-back:hover { color:var(--gold); }
+.trip-hero-top {
+  display:flex; align-items:flex-start; justify-content:space-between; gap:20px; flex-wrap:wrap;
+}
+.trip-hero-emoji { font-size:3rem; margin-bottom:8px; }
+.trip-hero-title { font-family:var(--font-h); font-size:2.6rem; font-weight:700; line-height:1.1; }
+.trip-hero-sub { color:var(--text2); font-size:0.92rem; margin-top:6px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+
+/* TABS */
+.trip-tabs {
+  display:flex; gap:4px; padding-top:24px; overflow-x:auto;
+  scrollbar-width:none;
+}
+.trip-tabs::-webkit-scrollbar { display:none; }
+.tab-btn {
+  padding:10px 20px; background:transparent; border:none;
+  color:var(--text2); font-family:var(--font-b); font-size:0.88rem;
+  font-weight:600; cursor:pointer; transition:var(--transition);
+  border-bottom:2px solid transparent; white-space:nowrap;
+  display:flex; align-items:center; gap:6px;
+}
+.tab-btn:hover { color:var(--text); }
+.tab-btn.active { color:var(--gold); border-bottom-color:var(--gold); }
+.tab-content { display:none; max-width:1200px; margin:0 auto; padding:24px; }
+.tab-content.active { display:block; }
+
+/* ===== OVERVIEW TAB ===== */
+.overview-grid {
+  display:grid; grid-template-columns:1fr 1fr; gap:20px;
+}
+@media(max-width:768px) { .overview-grid { grid-template-columns:1fr; } }
+.info-row { display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--border); font-size:0.9rem; }
+.info-row:last-child { border-bottom:none; }
+.info-label { color:var(--text2); }
+.info-val { font-weight:600; color:var(--text); }
+#overview-map { width:100%; height:300px; border-radius:var(--radius); background:var(--surface2); overflow:hidden; }
+
+/* ===== ITINERARY TAB ===== */
+.itinerary-layout {
+  display:grid; grid-template-columns:1fr 1fr; gap:20px; min-height:600px;
+}
+@media(max-width:900px) { .itinerary-layout { grid-template-columns:1fr; } }
+.day-selector {
+  display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;
+}
+.day-btn {
+  padding:7px 16px; border-radius:20px; border:1px solid var(--border);
+  background:transparent; color:var(--text2); font-size:0.82rem; font-weight:600;
+  cursor:pointer; transition:var(--transition);
+}
+.day-btn.active { background:var(--gold); color:#0A1628; border-color:var(--gold); }
+#itinerary-map { width:100%; height:560px; border-radius:var(--radius); background:var(--surface2); overflow:hidden; position:sticky; top:80px; }
+.place-item {
+  background:var(--surface2); border:1px solid var(--border);
+  border-radius:var(--radius-sm); padding:14px; margin-bottom:10px;
+  display:flex; align-items:flex-start; justify-content:space-between; gap:12px;
+}
+.place-num {
+  width:28px; height:28px; min-width:28px; border-radius:50%;
+  background:var(--gold); color:#0A1628; font-size:0.78rem; font-weight:800;
+  display:flex; align-items:center; justify-content:center; margin-top:2px;
+}
+.place-info h4 { font-size:0.95rem; font-weight:700; margin-bottom:3px; }
+.place-info p { font-size:0.8rem; color:var(--text2); }
+.place-remove { background:transparent; border:none; color:var(--text3); cursor:pointer; font-size:1rem; transition:var(--transition); }
+.place-remove:hover { color:var(--coral); }
+.add-place-form { margin-top:16px; display:flex; gap:10px; }
+.place-search-wrap { flex:1; position:relative; }
+#place-search-input { width:100%; }
+#place-suggestions {
+  position:absolute; top:100%; left:0; right:0; z-index:200;
+  background:var(--surface2); border:1px solid var(--border);
+  border-radius:var(--radius-sm); max-height:200px; overflow-y:auto;
+  box-shadow:var(--shadow);
+}
+.suggestion-item {
+  padding:10px 14px; cursor:pointer; font-size:0.88rem;
+  border-bottom:1px solid var(--border); transition:var(--transition);
+}
+.suggestion-item:hover { background:var(--surface3); color:var(--gold); }
+
+/* ===== PACKING TAB ===== */
+.packing-layout {
+  display:grid; grid-template-columns:280px 1fr; gap:20px;
+}
+@media(max-width:768px) { .packing-layout { grid-template-columns:1fr; } }
+.packing-progress {
+  background:var(--surface2); border-radius:var(--radius-sm); padding:14px;
+  margin-bottom:16px;
+}
+.progress-bar-wrap {
+  background:var(--surface3); border-radius:4px; height:8px; margin-top:8px; overflow:hidden;
+}
+.progress-bar { height:100%; border-radius:4px; background:linear-gradient(90deg, var(--teal), var(--sage)); transition:var(--transition); }
+.packing-cats { display:flex; flex-direction:column; gap:8px; }
+.pack-cat-btn {
+  padding:10px 14px; background:var(--surface2); border:1px solid var(--border);
+  border-radius:var(--radius-sm); color:var(--text2); font-size:0.85rem;
+  cursor:pointer; text-align:left; transition:var(--transition); font-family:var(--font-b);
+}
+.pack-cat-btn:hover { border-color:var(--gold); color:var(--text); }
+.pack-cat-btn.active { border-color:var(--gold); background:rgba(232,196,123,0.1); color:var(--gold); }
+.pack-items-grid { display:flex; flex-direction:column; gap:8px; }
+.pack-item {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--radius-sm); padding:12px 14px;
+  display:flex; align-items:center; gap:12px; transition:var(--transition);
+}
+.pack-item:hover { border-color:rgba(196,168,130,0.3); }
+.pack-item.packed { opacity:0.5; }
+.pack-item.packed .pack-name { text-decoration:line-through; }
+.pack-checkbox {
+  width:20px; height:20px; border-radius:5px; border:2px solid var(--border);
+  cursor:pointer; transition:var(--transition); flex-shrink:0; display:flex;
+  align-items:center; justify-content:center; background:transparent;
+}
+.pack-checkbox.checked { background:var(--sage); border-color:var(--sage); }
+.pack-name { flex:1; font-size:0.9rem; }
+.pack-assign { font-size:0.75rem; color:var(--text3); margin-left:auto; }
+.pack-del { background:none; border:none; color:var(--text3); cursor:pointer; font-size:0.9rem; }
+.pack-del:hover { color:var(--coral); }
+.suggestion-chip {
+  display:inline-flex; align-items:center; gap:6px; padding:6px 12px;
+  background:rgba(43,189,171,0.1); border:1px solid rgba(43,189,171,0.3);
+  border-radius:20px; font-size:0.8rem; cursor:pointer; transition:var(--transition);
+  color:var(--teal); margin:4px;
+}
+.suggestion-chip:hover { background:rgba(43,189,171,0.2); }
+.suggestion-chip.rejected {
+  background:rgba(255,107,74,0.1); border-color:rgba(255,107,74,0.3);
+  color:var(--coral); text-decoration:line-through; cursor:default;
+}
+
+/* ===== BUDGET TAB ===== */
+.budget-layout { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+@media(max-width:768px) { .budget-layout { grid-template-columns:1fr; } }
+.budget-summary {
+  display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:20px;
+}
+.budget-metric { background:var(--surface2); padding:16px; border-radius:var(--radius-sm); text-align:center; }
+.budget-metric .val { font-family:var(--font-h); font-size:1.8rem; font-weight:700; color:var(--gold); }
+.budget-metric .lab { font-size:0.75rem; color:var(--text2); text-transform:uppercase; letter-spacing:0.05em; }
+#budget-chart-wrap { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:20px; }
+.budget-cat-row {
+  display:grid; grid-template-columns:120px 1fr 1fr 80px 30px;
+  align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--border);
+  font-size:0.85rem;
+}
+.budget-cat-row:last-child { border-bottom:none; }
+.budget-cat-row.over input { color:var(--coral); }
+.budget-header { color:var(--text2); font-size:0.75rem; text-transform:uppercase; letter-spacing:0.05em; font-weight:700; }
+.budget-input {
+  background:var(--surface3); border:1px solid var(--border); color:var(--text);
+  padding:6px 10px; border-radius:6px; font-family:var(--font-b); font-size:0.85rem;
+  width:100%; outline:none; transition:var(--transition);
+}
+.budget-input:focus { border-color:var(--gold); }
+.over-badge { background:rgba(255,107,74,0.2); color:var(--coral); padding:2px 8px; border-radius:10px; font-size:0.72rem; font-weight:700; }
+
+/* ===== DIARY & MEMORY MAP STYLES ===== */
+.diary-upload-area {
+  border:3px dashed rgba(232,196,123,0.4); border-radius:var(--radius); 
+  padding:60px 40px; text-align:center; cursor:pointer; transition:var(--transition);
+  background:var(--surface3); margin-bottom:24px;
+}
+.diary-upload-area:hover,.dragover { border-color:var(--gold); background:rgba(232,196,123,0.05); }
+.diary-upload-area.dragover { transform:scale(1.02); }
+.upload-icon { font-size:4rem; color:var(--text2); margin-bottom:16px; }
+.upload-label { font-size:1.1rem; font-weight:600; color:var(--text); margin-bottom:8px; }
+.upload-sub { color:var(--text2); font-size:0.88rem; }
+
+#diary-photos-grid {
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+  gap:16px; column-fill:balance;
+}
+@media(max-width:768px) { #diary-photos-grid { grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); } }
+@media(max-width:480px) { #diary-photos-grid { grid-template-columns:1fr; } }
+
+.photo-card {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--radius); overflow:hidden; transition:var(--transition);
+  position:relative;
+}
+.photo-card:hover { transform:translateY(-4px); border-color:var(--gold); box-shadow:var(--shadow); }
+.photo-thumb {
+  width:100%; height:200px; object-fit:cover; cursor:pointer;
+}
+.photo-meta {
+  padding:14px; 
+}
+.photo-date { font-size:0.85rem; color:var(--text2); margin-bottom:6px; }
+.photo-tags { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+.tag-badge {
+  font-size:0.7rem; font-weight:700; padding:3px 8px; border-radius:12px;
+  text-transform:uppercase; letter-spacing:0.03em;
+}
+.tag-geotagged { background:rgba(43,189,171,0.2); color:var(--teal); }
+.tag-new { background:rgba(82,183,136,0.2); color:var(--sage); animation:pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
+.photo-actions { display:flex; gap:8px; }
+.geotag-btn { flex:1; }
+
+#geotag-map { height:400px; border-radius:var(--radius-sm); margin-bottom:16px; }
+.memory-map-container {
+  height:calc(100vh - 140px); border-radius:var(--radius); overflow:hidden;
+  background:var(--surface2); position:relative;
+}
+.memory-map-controls {
+  position:absolute; top:16px; left:16px; right:16px; z-index:1000;
+  display:flex; gap:12px; flex-wrap:wrap;
+}
+.memory-map-filter { flex:1; min-width:200px; }
+#memory-map-photos { height:100%; position:relative; }
+
+.photo-marker {
+  background:var(--gold); border-radius:50%; border:3px solid #fff;
+  box-shadow:0 4px 12px rgba(232,196,123,0.4); cursor:pointer;
+  transition:transform 0.2s;
+}
+.photo-marker:hover { transform:scale(1.3) !important; }
+
+#photo-gallery-modal .modal { max-width:90vw; max-height:90vh; width:800px; }
+.gallery-container {
+  display:flex; height:70vh; position:relative; overflow:hidden;
+}
+.gallery-image { width:100%; height:100%; object-fit:contain; }
+.gallery-thumbs {
+  position:absolute; bottom:0; left:0; right:0; height:120px;
+  display:flex; gap:8px; padding:12px; overflow-x:auto;
+  background:linear-gradient(to top, var(--surface2), transparent);
+  scrollbar-width:none;
+}
+.gallery-thumbs::-webkit-scrollbar { display:none; }
+.gallery-thumb {
+  width:80px; height:80px; object-fit:cover; border-radius:var(--radius-sm);
+  cursor:pointer; border:2px solid transparent; flex-shrink:0;
+}
+.gallery-thumb.active { border-color:var(--gold); }
+.gallery-nav { position:absolute; top:50%; transform:translateY(-50%); font-size:2rem; background:rgba(0,0,0,0.5); color:#fff; border:none; width:48px; height:48px; border-radius:50%; cursor:pointer; }
+.gallery-prev { left:16px; }
+.gallery-next { right:16px; }
+
+.upload-progress {
+  width:100%; height:6px; background:var(--surface3); border-radius:3px;
+  overflow:hidden; margin-top:12px; display:none;
+}
+.upload-progress-bar {
+  height:100%; background:linear-gradient(90deg,var(--teal),var(--sage));
+  width:0%; border-radius:3px; transition:width 0.3s;
+}
+
+@media print { .photo-card { break-inside:avoid; page-break-inside:avoid; } }
+
+/* ===== EXPORT TAB ===== */
+.export-options { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:16px; margin-bottom:24px; }
+.export-opt {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--radius); padding:24px; text-align:center;
+  cursor:pointer; transition:var(--transition);
+}
+.export-opt:hover { border-color:var(--gold); transform:translateY(-2px); }
+.export-opt .icon { font-size:2.5rem; margin-bottom:12px; }
+.export-opt h3 { font-family:var(--font-h); font-size:1.1rem; margin-bottom:6px; }
+.export-opt p { font-size:0.8rem; color:var(--text2); }
+#pdf-preview {
+  background:#fff; color:#1a1a1a; border-radius:var(--radius);
+  padding:40px; display:none; box-shadow:var(--shadow);
+  font-family:'Nunito', sans-serif;
+}
+#pdf-preview h1 { font-family:'Cormorant Garamond', serif; font-size:2.5rem; color:#1a1a1a; margin-bottom:6px; }
+#pdf-preview h2 { font-family:'Cormorant Garamond', serif; font-size:1.6rem; color:#C9931A; margin:20px 0 10px; border-bottom:2px solid #E8C47B; padding-bottom:6px; }
+#pdf-preview .pdf-section { margin-bottom:20px; }
+#pdf-preview table { width:100%; border-collapse:collapse; font-size:0.85rem; }
+#pdf-preview td, #pdf-preview th { padding:8px 12px; border:1px solid #e5e7eb; }
+#pdf-preview th { background:#f5f5f5; font-weight:700; }
+
+/* ===== MODAL ===== */
+.modal-overlay {
+  position:fixed; inset:0; z-index:500;
+  background:rgba(0,0,0,0.7); display:flex; align-items:center;
+  justify-content:center; padding:20px; backdrop-filter:blur(4px);
+  animation:fadeIn 0.2s ease;
+}
+@keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+.modal {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--radius); padding:28px; width:100%;
+  max-width:480px; max-height:90vh; overflow-y:auto;
+  animation:fadeUp 0.3s ease;
+  box-shadow:var(--shadow);
+}
+.modal-header {
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:24px;
+}
+.modal-header h3 { font-family:var(--font-h); font-size:1.5rem; font-weight:700; }
+.modal-close {
+  width:32px; height:32px; border-radius:50%; background:var(--surface2);
+  border:none; color:var(--text2); cursor:pointer; font-size:1.1rem;
+  display:flex; align-items:center; justify-content:center; transition:var(--transition);
+}
+.modal-close:hover { color:var(--coral); background:rgba(255,107,74,0.1); }
+
+/* ===== EXPENSE LIST ===== */
+.expense-item {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:10px 0; border-bottom:1px solid var(--border);
+  font-size:0.88rem;
+}
+.expense-item:last-child { border-bottom:none; }
+.expense-cat-badge {
+  padding:2px 8px; border-radius:10px; font-size:0.72rem; font-weight:700;
+}
+
+/* ===== LOADER ===== */
+#loader {
+  position:fixed; inset:0; z-index:999;
+  background:var(--bg); display:flex; align-items:center; justify-content:center;
+  flex-direction:column; gap:16px;
+}
+.loader-logo { font-family:var(--font-h); font-size:2rem; color:var(--gold); }
+.spinner {
+  width:40px; height:40px; border:3px solid var(--surface3);
+  border-top-color:var(--gold); border-radius:50%;
+  animation:spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform:rotate(360deg); } }
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:600px) {
+  .auth-card { padding:32px 24px; }
+  .dashboard-header h2 { font-size:1.8rem; }
+  .trip-hero-title { font-size:2rem; }
+  .tab-btn { padding:8px 12px; font-size:0.8rem; }
+  .tab-content { padding:16px; }
+  .form-row { grid-template-columns:1fr; }
+  .budget-summary { grid-template-columns:1fr 1fr; }
+  .budget-cat-row { grid-template-columns:1fr 1fr; gap:6px; }
+  .budget-cat-row .budget-header { display:none; }
+  .itinerary-layout { grid-template-columns:1fr; }
+  #itinerary-map { height:300px; position:static; }
+  .trips-grid { grid-template-columns:1fr; }
+  .packing-layout { grid-template-columns:1fr; }
+}
+
+/* LEAFLET OVERRIDES */
+.leaflet-container { background:var(--surface2) !important; font-family:var(--font-b) !important; }
+.leaflet-popup-content-wrapper {
+  background:var(--surface2) !important; color:var(--text) !important;
+  border:1px solid var(--border) !important; border-radius:var(--radius-sm) !important;
+}
+.leaflet-popup-tip { background:var(--surface2) !important; }
+.leaflet-bar a { background:var(--surface2) !important; color:var(--text) !important; border-color:var(--border) !important; }
+.leaflet-bar a:hover { background:var(--surface3) !important; }
+
+/* SECTION TRANSITIONS */
+.screen { animation:fadeIn 0.3s ease; }
+
+/* MAP SEARCH */
+#place-suggestions { display:none; }
+#place-suggestions.show { display:block; }
+
+/* SPLIT TRACKER */
+.split-person { display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border); font-size:0.88rem; }
+.amount-owe { color:var(--coral); font-weight:700; }
+.amount-owed { color:var(--sage); font-weight:700; }
+
+/* ===== NEARBY PLACES TAB ===== */
+.nearby-api-notice {
+  display:flex; align-items:center; justify-content:space-between;
+  background:rgba(232,196,123,0.08); border:1px solid rgba(232,196,123,0.25);
+  border-radius:var(--radius-sm); padding:12px 18px; margin-bottom:18px;
+  font-size:0.86rem; gap:16px; flex-wrap:wrap;
+}
+.nearby-api-notice .notice-text { display:flex; align-items:center; gap:8px; color:var(--text2); }
+
+.nearby-cat-pills {
+  display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;
+}
+.nearby-cat-pill {
+  padding:7px 14px; border-radius:20px;
+  border:1px solid rgba(255,255,255,0.08);
+  background:var(--surface2); color:var(--text2);
+  font-size:0.8rem; font-weight:600; cursor:pointer;
+  transition:var(--transition); font-family:var(--font-b); white-space:nowrap;
+}
+.nearby-cat-pill:hover { border-color:var(--border); color:var(--text); }
+.nearby-cat-pill.active {
+  border-color:var(--pill-color,var(--gold));
+  background:rgba(232,196,123,0.12); color:var(--pill-color,var(--gold));
+}
+
+.nearby-controls {
+  display:flex; align-items:center; gap:16px; margin-bottom:18px;
+  background:var(--surface2); border-radius:var(--radius-sm);
+  padding:12px 18px; border:1px solid var(--border); flex-wrap:wrap;
+}
+.radius-label-wrap { display:flex; align-items:center; gap:10px; flex:1; min-width:220px; }
+.radius-label-wrap label { color:var(--text2); font-size:0.82rem; white-space:nowrap; }
+input[type=range] {
+  flex:1; height:4px; appearance:none; background:var(--surface3);
+  border-radius:2px; outline:none; cursor:pointer; min-width:80px;
+}
+input[type=range]::-webkit-slider-thumb {
+  appearance:none; width:16px; height:16px; border-radius:50%;
+  background:var(--gold); cursor:pointer; box-shadow:0 2px 8px rgba(232,196,123,0.4);
+}
+
+.nearby-layout {
+  display:grid; grid-template-columns:400px 1fr; gap:20px; min-height:600px;
+}
+@media(max-width:960px) { .nearby-layout { grid-template-columns:1fr; } }
+
+#nearby-map {
+  width:100%; height:570px; border-radius:var(--radius);
+  background:var(--surface2); overflow:hidden; position:sticky; top:80px;
+  border:1px solid var(--border);
+}
+
+.nearby-stats-bar {
+  background:var(--surface2); border:1px solid var(--border);
+  border-radius:var(--radius-sm); padding:12px 16px; margin-bottom:14px;
+}
+.nearby-stats-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+.nearby-found-count { font-size:0.85rem; color:var(--text2); }
+.nearby-found-count strong { color:var(--gold); }
+.nearby-stat-chips { display:flex; gap:6px; flex-wrap:wrap; }
+.nearby-stat-chip {
+  font-size:0.72rem; font-weight:700; padding:3px 9px;
+  border-radius:12px; letter-spacing:0.04em; cursor:pointer;
+  transition:var(--transition);
+}
+.nearby-stat-chip:hover { opacity:0.8; }
+
+.nearby-places-list { display:flex; flex-direction:column; gap:10px; }
+
+.nearby-place-card {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--radius-sm); padding:14px; cursor:pointer;
+  transition:var(--transition); display:flex; align-items:flex-start; gap:12px;
+}
+.nearby-place-card:hover {
+  border-color:rgba(196,168,130,0.35); transform:translateX(3px);
+  box-shadow:var(--shadow-sm); background:var(--surface2);
+}
+.nearby-place-icon {
+  width:40px; height:40px; min-width:40px; border-radius:10px;
+  display:flex; align-items:center; justify-content:center; font-size:1.2rem;
+}
+.nearby-place-body { flex:1; min-width:0; }
+.nearby-place-name {
+  font-weight:700; font-size:0.9rem; margin-bottom:4px;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.nearby-place-meta { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px; }
+.nearby-type-badge {
+  font-size:0.68rem; font-weight:700; padding:2px 8px;
+  border-radius:10px; text-transform:uppercase; letter-spacing:0.05em;
+}
+.nearby-dist-tag { font-size:0.75rem; color:var(--text3); }
+
+.star-row { display:flex; align-items:center; gap:5px; margin-top:3px; }
+.stars { color:#F5A623; font-size:0.82rem; letter-spacing:1px; }
+.rating-num { font-size:0.75rem; color:var(--text2); }
+.review-count { font-size:0.72rem; color:var(--text3); }
+
+.nearby-extra { font-size:0.75rem; color:var(--text3); margin-top:3px; display:flex; gap:10px; flex-wrap:wrap; }
+.nearby-extra span { display:flex; align-items:center; gap:3px; }
+
+.nearby-place-acts { display:flex; flex-direction:column; gap:6px; }
+
+.nearby-loading {
+  display:flex; align-items:center; gap:12px; padding:24px;
+  color:var(--text2); font-size:0.9rem; justify-content:center;
+}
+.nearby-empty {
+  text-align:center; padding:48px 20px; color:var(--text2); font-size:0.9rem;
+  background:var(--surface2); border-radius:var(--radius); border:1px dashed var(--border);
+}
+.nearby-empty .icon { font-size:2.5rem; margin-bottom:12px; }
+
+/* Google Reviews badge */
+.google-reviews-badge {
+  display:inline-flex; align-items:center; gap:5px;
+  font-size:0.72rem; color:var(--text3); margin-top:2px;
+}
+.google-g { 
+  width:14px; height:14px; border-radius:50%;
+  background:linear-gradient(135deg, #4285F4, #34A853, #FBBC05, #EA4335);
+  display:inline-block; flex-shrink:0;
+}
+
+/* Open/Closed indicator */
+.open-tag { font-size:0.72rem; font-weight:700; padding:1px 6px; border-radius:6px; }
+.open-tag.open { background:rgba(82,183,136,0.2); color:var(--sage); }
+.open-tag.closed { background:rgba(255,107,74,0.2); color:var(--coral); }
+
+/* ===== DIARY & MEMORY MAP STYLES ===== */
+.diary-upload-area {
+  border:3px dashed rgba(232,196,123,0.4); border-radius:var(--radius); 
+  padding:60px 40px; text-align:center; cursor:pointer; transition:var(--transition);
+  background:var(--surface3); margin-bottom:24px;
+}
+.diary-upload-area:hover,.dragover { border-color:var(--gold); background:rgba(232,196,123,0.05); }
+.diary-upload-area.dragover { transform:scale(1.02); }
+.upload-icon { font-size:4rem; color:var(--text2); margin-bottom:16px; }
+.upload-label { font-size:1.1rem; font-weight:600; color:var(--text); margin-bottom:8px; }
+.upload-sub { color:var(--text2); font-size:0.88rem; }
+
+#diary-photos-grid {
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+  gap:16px; column-fill:balance;
+}
+@media(max-width:768px) { #diary-photos-grid { grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); } }
+@media(max-width:480px) { #diary-photos-grid { grid-template-columns:1fr; } }
+
+.photo-card {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--radius); overflow:hidden; transition:var(--transition);
+  position:relative;
+}
+.photo-card:hover { transform:translateY(-4px); border-color:var(--gold); box-shadow:var(--shadow); }
+.photo-thumb {
+  width:100%; height:200px; object-fit:cover; cursor:pointer;
+}
+.photo-meta {
+  padding:14px; 
+}
+.photo-date { font-size:0.85rem; color:var(--text2); margin-bottom:6px; }
+.photo-tags { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+.tag-badge {
+  font-size:0.7rem; font-weight:700; padding:3px 8px; border-radius:12px;
+  text-transform:uppercase; letter-spacing:0.03em;
+}
+.tag-geotagged { background:rgba(43,189,171,0.2); color:var(--teal); }
+.tag-new { background:rgba(82,183,136,0.2); color:var(--sage); animation:pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
+.photo-actions { display:flex; gap:8px; }
+.geotag-btn { flex:1; }
+
+#geotag-map { height:400px; border-radius:var(--radius-sm); margin-bottom:16px; }
+.memory-map-container {
+  height:calc(100vh - 140px); border-radius:var(--radius); overflow:hidden;
+  background:var(--surface2); position:relative;
+}
+.memory-map-controls {
+  position:absolute; top:16px; left:16px; right:16px; z-index:1000;
+  display:flex; gap:12px; flex-wrap:wrap;
+}
+.memory-map-filter { flex:1; min-width:200px; }
+#memory-map-photos { height:100%; position:relative; }
+
+.photo-marker {
+  background:var(--gold); border-radius:50%; border:3px solid #fff;
+  box-shadow:0 4px 12px rgba(232,196,123,0.4); cursor:pointer;
+  transition:transform 0.2s;
+}
+.photo-marker:hover { transform:scale(1.3) !important; }
+
+#photo-gallery-modal .modal { max-width:90vw; max-height:90vh; width:800px; }
+.gallery-container {
+  display:flex; height:70vh; position:relative; overflow:hidden;
+}
+.gallery-image { width:100%; height:100%; object-fit:contain; }
+.gallery-thumbs {
+  position:absolute; bottom:0; left:0; right:0; height:120px;
+  display:flex; gap:8px; padding:12px; overflow-x:auto;
+  background:linear-gradient(to top, var(--surface2), transparent);
+  scrollbar-width:none;
+}
+.gallery-thumbs::-webkit-scrollbar { display:none; }
+.gallery-thumb {
+  width:80px; height:80px; object-fit:cover; border-radius:var(--radius-sm);
+  cursor:pointer; border:2px solid transparent; flex-shrink:0;
+}
+.gallery-thumb.active { border-color:var(--gold); }
+.gallery-nav { position:absolute; top:50%; transform:translateY(-50%); font-size:2rem; background:rgba(0,0,0,0.5); color:#fff; border:none; width:48px; height:48px; border-radius:50%; cursor:pointer; }
+.gallery-prev { left:16px; }
+.gallery-next { right:16px; }
+
+.upload-progress {
+  width:100%; height:6px; background:var(--surface3); border-radius:3px;
+  overflow:hidden; margin-top:12px; display:none;
+}
+.upload-progress-bar {
+  height:100%; background:linear-gradient(90deg,var(--teal),var(--sage));
+  width:0%; border-radius:3px; transition:width 0.3s;
+}
+
+@media print { .photo-card { break-inside:avoid; page-break-inside:avoid; } }
+
+</style>
+</head>
+<body>
+
+<div id="loader">
+  <div class="loader-logo">✈ TravelMate</div>
+  <div class="spinner"></div>
+</div>
+
+<div id="toast-container"></div>
+
+<div id="auth-screen" class="screen hidden">
+  <div class="auth-bg"></div>
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="auth-logo-icon">✈</div>
+      <h1>TravelMate</h1>
+      <p><em>Plan, Explore, Remember</em></p>
+    </div>
+    <div style="text-align:center;margin-bottom:24px;">
+      <p style="color:var(--text2);font-size:0.92rem;line-height:1.6;">Your smart travel companion for planning itineraries, tracking budgets, and creating memories.</p>
+    </div>
+    <button class="google-btn" id="google-signin-btn">
+      <svg class="google-icon" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+      Continue with Google
+    </button>
+    <div class="auth-divider">── or ──</div>
+    <div class="form-group">
+      <label>Email</label>
+      <input type="email" id="auth-email" class="form-control" placeholder="your@email.com">
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="auth-password" class="form-control" placeholder="••••••••">
+    </div>
+    <div style="display:flex;gap:10px;">
+      <button class="btn btn-gold w-full" id="email-signin-btn">Sign In</button>
+      <button class="btn btn-outline w-full" id="email-signup-btn">Sign Up</button>
+    </div>
+    <p style="text-align:center;margin-top:20px;font-size:0.78rem;color:var(--text3);">By continuing, you agree to TravelMate's Terms of Service and Privacy Policy.</p>
+  </div>
+</div>
+
+<nav id="app-nav" class="hidden">
+  <div class="nav-logo" id="nav-home-btn">
+    <span>✈</span> TravelMate
+  </div>
+  <div class="nav-right">
+    <div id="nav-avatar" class="nav-avatar">U</div>
+    <button class="btn btn-ghost btn-sm" id="signout-btn">Sign Out</button>
+  </div>
+</nav>
+
+<div id="dashboard-screen" class="screen hidden">
+  <div class="dashboard-header">
+    <div>
+      <h2>Good to see you,<br><em id="dash-username">Traveller</em> 👋</h2>
+    </div>
+    <button class="btn btn-gold" id="new-trip-btn">
+      + New Trip
+    </button>
+  </div>
+
+  <div class="dash-stats">
+    <div class="stat-card">
+      <div class="num" id="stat-trips">0</div>
+      <div class="lbl">Total Trips</div>
+    </div>
+    <div class="stat-card">
+      <div class="num" id="stat-upcoming">0</div>
+      <div class="lbl">Upcoming</div>
+    </div>
+    <div class="stat-card">
+      <div class="num" id="stat-past">0</div>
+      <div class="lbl">Completed</div>
+    </div>
+    <div class="stat-card">
+      <div class="num" id="stat-countries">0</div>
+      <div class="lbl">Destinations</div>
+    </div>
+  </div>
+
+  <div class="trips-grid" id="trips-grid">
+    <div class="empty-state" id="no-trips" style="grid-column:1/-1;">
+      <div class="icon">🗺️</div>
+      <h3>No trips yet</h3>
+      <p style="margin-bottom:20px;">Start planning your next adventure!</p>
+      <button class="btn btn-gold" id="new-trip-btn2">+ Plan Your First Trip</button>
+    </div>
+  </div>
+</div>
+
+<div id="trip-screen" class="screen hidden">
+  <div class="trip-hero">
+    <div class="trip-hero-inner">
+      <div class="trip-back" id="trip-back-btn">← Back to Dashboard</div>
+      <div class="trip-hero-top">
+        <div>
+          <div class="trip-hero-emoji" id="trip-hero-emoji">✈</div>
+          <h1 class="trip-hero-title" id="trip-hero-title">Loading...</h1>
+          <div class="trip-hero-sub">
+            <span id="trip-hero-dest">📍 Destination</span>
+            <span id="trip-hero-dates">📅 Dates</span>
+            <span id="trip-hero-type"></span>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn btn-outline btn-sm" id="trip-share-btn">👥 Invite</button>
+          <button class="btn btn-coral btn-sm" id="trip-delete-btn">🗑 Delete</button>
+        </div>
+      </div>
+      <div class="trip-tabs">
+        <button class="tab-btn active" data-tab="overview">🗺 Overview</button>
+        <button class="tab-btn" data-tab="itinerary">📍 Itinerary</button>
+        <button class="tab-btn" data-tab="diary">📸 Diary</button>
+        <button class="tab-btn" data-tab="memory-map">🗺 Memories</button>
+        <button class="tab-btn" data-tab="nearby">🏥 Nearby</button>
+        <button class="tab-btn" data-tab="packing">🎒 Packing</button>
+        <button class="tab-btn" data-tab="budget">💰 Budget</button>
+        <button class="tab-btn" data-tab="export">📄 Export</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Diary Tab (NEW) -->
+  <div class="tab-content" id="tab-diary">
+    <div class="card" style="margin-bottom:18px; padding:18px;">
+      <h3 style="font-family:var(--font-h);font-size:1.2rem;color:var(--gold);margin-bottom:12px;">Voice Memory</h3>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+        <button class="btn btn-teal btn-sm" id="voice-record-btn" onclick="startVoiceRecording()">🎙️ Start</button>
+        <button class="btn btn-ghost btn-sm" id="voice-stop-btn" onclick="stopVoiceRecording()" style="display:none">⏹ Stop</button>
+        <div style="color:var(--text2);font-weight:700;">
+          ⏱ <span id="voice-timer">0s</span> / 30s
+        </div>
+        <div id="voice-status" style="color:var(--text2);font-size:0.86rem;">Ready to record.</div>
+      </div>
+    </div>
+
+    <div class="diary-upload-area" id="photo-upload-area">
+      <div class="upload-icon">📸</div>
+      <div class="upload-label">Upload Trip Photos</div>
+      <div class="upload-sub">Drag & drop or click to add photos. Automatically compressed for fast upload.</div>
+      <input type="file" id="photo-input" multiple accept="image/*" style="display:none">
+      <div class="upload-progress">
+        <div class="upload-progress-bar" id="upload-progress-bar"></div>
+      </div>
+    </div>
+    <div id="diary-photos-grid"></div>
+  </div>
+
+  <!-- Memory Map Tab (NEW) -->
+  <div class="tab-content" id="tab-memory-map">
+    <div class="memory-map-container">
+      <div class="memory-map-controls">
+        <input type="date" id="map-date-from" class="form-control memory-map-filter" style="max-width:160px">
+        <input type="date" id="map-date-to" class="form-control memory-map-filter" style="max-width:160px">
+        <button class="btn btn-gold btn-sm" id="map-refresh-btn">🔄 Refresh</button>
+        <button class="btn btn-outline btn-sm" id="map-toggle-clusters">📍 Toggle Clusters</button>
+      </div>
+      <div id="memory-map-photos"></div>
+    </div>
+  </div>
+
+  <div class="tab-content active" id="tab-overview">
+
+    <div class="overview-grid">
+      <div class="card">
+        <h3 style="font-family:var(--font-h);font-size:1.2rem;margin-bottom:16px;color:var(--gold);">Trip Details</h3>
+        <div id="overview-details"></div>
+      </div>
+      <div class="card">
+        <h3 style="font-family:var(--font-h);font-size:1.2rem;margin-bottom:12px;color:var(--gold);">Destination Map</h3>
+        <div id="overview-map"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:20px;">
+      <h3 style="font-family:var(--font-h);font-size:1.2rem;margin-bottom:16px;color:var(--gold);">Quick Stats</h3>
+      <div class="dash-stats" id="trip-quick-stats">
+        <div class="stat-card">
+          <div class="num" id="qs-days">0</div>
+          <div class="lbl">Days</div>
+        </div>
+        <div class="stat-card">
+          <div class="num" id="qs-places">0</div>
+          <div class="lbl">Places</div>
+        </div>
+        <div class="stat-card">
+          <div class="num" id="qs-packed">0%</div>
+          <div class="lbl">Packed</div>
+        </div>
+        <div class="stat-card">
+          <div class="num" id="qs-budget">$0</div>
+          <div class="lbl">Budget</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-content" id="tab-itinerary">
+    <div class="itinerary-layout">
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+          <h3 style="font-family:var(--font-h);font-size:1.2rem;color:var(--gold);">Day-wise Itinerary</h3>
+        </div>
+        <div class="day-selector" id="day-selector"></div>
+        <div id="day-places-list"></div>
+        <div class="card" style="margin-top:12px;">
+          <h4 style="margin-bottom:12px;font-size:0.9rem;font-weight:700;">Search & Add a Place</h4>
+          <div class="add-place-form">
+            <div class="place-search-wrap">
+              <input type="text" id="place-search-input" class="form-control" placeholder="Search city, landmark...">
+              <div id="place-suggestions"></div>
+            </div>
+            <button class="btn btn-teal" id="add-place-btn">Add</button>
+          </div>
+          <div style="margin-top:10px;">
+            <input type="text" id="place-notes-input" class="form-control" placeholder="Notes about this place (optional)">
+          </div>
+        </div>
+      </div>
+      <div>
+        <div id="itinerary-map"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-content" id="tab-nearby">
+    <div class="nearby-api-notice" id="nearby-api-notice">
+      <div class="notice-text">
+        <span>⭐</span>
+        <span><strong>Google Reviews</strong> – Add your Maps API key to see live ratings & reviews from Google Places</span>
+      </div>
+      <button class="btn btn-teal btn-sm" onclick="openModal('maps-key-modal')">🔑 Add API Key</button>
+    </div>
+    <div class="nearby-cat-pills" id="nearby-cat-pills"></div>
+    <div class="nearby-controls">
+      <div class="radius-label-wrap">
+        <label>📡 Radius: <strong id="radius-label">1.5 km</strong></label>
+        <input type="range" id="nearby-radius" min="500" max="8000" step="500" value="1500">
+      </div>
+      <button class="btn btn-gold btn-sm" id="search-nearby-btn">🔍 Find Nearby</button>
+    </div>
+    <div class="nearby-layout">
+      <div>
+        <div class="nearby-stats-bar" id="nearby-stats-bar" style="display:none;"></div>
+        <div class="nearby-places-list" id="nearby-places-list">
+          <div class="nearby-empty">
+            <div class="icon">🏘️</div>
+            <p>Click <strong>Find Nearby</strong> to discover ATMs, hospitals, restaurants & more near your destination</p>
+          </div>
+        </div>
+      </div>
+      <div><div id="nearby-map"></div></div>
+    </div>
+  </div>
+
+  <div class="tab-content" id="tab-packing">
+    <div class="packing-progress">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:0.88rem;font-weight:600;">Packing Progress</span>
+        <span id="packing-progress-text" style="font-size:0.88rem;color:var(--gold);font-weight:700;">0 of 0 packed</span>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar" id="packing-progress-bar" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div id="suggestions-section" style="margin-bottom:16px;">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h4 style="font-size:0.9rem;font-weight:700;">💡 Smart Suggestions for your trip</h4>
+          <button class="btn btn-teal btn-sm" id="accept-all-suggestions-btn">Accept All</button>
+        </div>
+        <div id="suggestions-chips"></div>
+      </div>
+    </div>
+
+    <div class="packing-layout">
+      <div>
+        <h4 style="font-size:0.85rem;font-weight:700;margin-bottom:10px;color:var(--text2);text-transform:uppercase;letter-spacing:0.05em;">Categories</h4>
+        <div class="packing-cats" id="packing-cats"></div>
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h4 style="font-size:0.9rem;font-weight:700;" id="active-cat-title">All Items</h4>
+          <button class="btn btn-gold btn-sm" id="add-pack-item-btn">+ Add Item</button>
+        </div>
+        <div class="pack-items-grid" id="pack-items-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-content" id="tab-budget">
+    <div class="budget-summary">
+      <div class="budget-metric">
+        <div class="val" id="b-total-budget">$0</div>
+        <div class="lab">Total Budget</div>
+      </div>
+      <div class="budget-metric">
+        <div class="val" id="b-total-spent">$0</div>
+        <div class="lab">Total Spent</div>
+      </div>
+      <div class="budget-metric">
+        <div class="val" id="b-remaining">$0</div>
+        <div class="lab">Remaining</div>
+      </div>
+    </div>
+
+    <div class="budget-layout">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+          <h3 style="font-family:var(--font-h);font-size:1.2rem;color:var(--gold);">Budget by Category</h3>
+          <button class="btn btn-teal btn-sm" id="save-budget-btn">💾 Save</button>
+        </div>
+        <div id="budget-categories-form"></div>
+      </div>
+      <div>
+        <div id="budget-chart-wrap">
+          <h3 style="font-family:var(--font-h);font-size:1.2rem;color:var(--gold);margin-bottom:16px;">Budget vs Actual</h3>
+          <canvas id="budget-chart" height="260"></canvas>
+        </div>
+        <div class="card" style="margin-top:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <h4 style="font-size:0.9rem;font-weight:700;">Recent Expenses</h4>
+            <button class="btn btn-gold btn-sm" id="add-expense-btn">+ Add</button>
+          </div>
+          <div id="expense-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-content" id="tab-export">
+    <div class="export-options">
+
+  <!-- NEW DIARY TAB -->
+  <div class="tab-content" id="tab-diary">
+    <div class="diary-upload-area" id="photo-upload-area">
+      <div class="upload-icon">📸</div>
+      <div class="upload-label">Upload Trip Photos</div>
+      <div class="upload-sub">Drag & drop or click to add photos. Automatically compressed for fast upload.</div>
+      <input type="file" id="photo-input" multiple accept="image/*" style="display:none">
+      <div class="upload-progress">
+        <div class="upload-progress-bar" id="upload-progress-bar"></div>
+      </div>
+    </div>
+    <div id="diary-photos-grid"></div>
+  </div>
+
+  <!-- MEMORY MAP TAB -->
+  <div class="tab-content" id="tab-memory-map">
+    <div class="memory-map-container">
+      <div class="memory-map-controls">
+        <input type="date" id="map-date-from" class="form-control memory-map-filter" style="max-width:160px">
+        <input type="date" id="map-date-to" class="form-control memory-map-filter" style="max-width:160px">
+        <button class="btn btn-gold btn-sm" id="map-refresh-btn">🔄 Refresh</button>
+        <button class="btn btn-outline btn-sm" id="map-toggle-clusters">📍 Toggle Clusters</button>
+      </div>
+      <div id="memory-map-photos"></div>
+    </div>
+  </div>
+
+      <div class="export-opt" id="export-pdf-btn">
+        <div class="icon">📄</div>
+        <h3>Full PDF Report</h3>
+        <p>Complete trip document with itinerary, packing list & budget summary</p>
+      </div>
+      <div class="export-opt" id="export-packing-btn">
+        <div class="icon">🎒</div>
+        <h3>Packing List PDF</h3>
+        <p>Export your packing checklist as a printable PDF</p>
+      </div>
+      <div class="export-opt" id="export-budget-btn">
+        <div class="icon">💰</div>
+        <h3>Budget Report PDF</h3>
+        <p>Detailed budget breakdown and expense summary</p>
+      </div>
+    </div>
+    <div id="pdf-preview"></div>
+    <div style="margin-top:16px;text-align:center;display:none;" id="pdf-action-bar">
+      <button class="btn btn-gold" id="download-pdf-btn">⬇ Download PDF</button>
+    </div>
+  </div>
+</div>
+
+<div id="new-trip-modal" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Plan a New Trip ✈</h3>
+      <button class="modal-close" data-close="new-trip-modal">✕</button>
+    </div>
+    <div class="form-group">
+      <label>Trip Name</label>
+      <input type="text" id="trip-name" class="form-control" placeholder="Summer Goa Getaway">
+    </div>
+    <div class="form-group">
+      <label>Destination</label>
+      <input type="text" id="trip-destination" class="form-control" placeholder="Goa, India">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Start Date</label>
+        <input type="date" id="trip-start" class="form-control">
+      </div>
+      <div class="form-group">
+        <label>End Date</label>
+        <input type="date" id="trip-end" class="form-control">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Trip Type</label>
+      <select id="trip-type" class="form-control">
+        <option value="beach">🏖 Beach</option>
+        <option value="hill-station">⛰ Hill Station</option>
+        <option value="city">🏙 City Break</option>
+        <option value="business">💼 Business</option>
+        <option value="adventure">🧗 Adventure</option>
+        <option value="cultural">🏛 Cultural</option>
+        <option value="road-trip">🚗 Road Trip</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Emoji / Cover</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;" id="emoji-picker">
+        <span style="cursor:pointer;font-size:1.5rem;padding:4px;" data-emoji="🏖">🏖</span>
+        <span style="cursor:pointer;font-size:1.5rem;padding:4px;" data-emoji="⛰">⛰</span>
+        <span style="cursor:pointer;font-size:1.5rem;padding:4px;" data-emoji="🏙">🏙</span>
+        <span style="cursor:pointer;font-size:1.5rem;padding:4px;" data-emoji="🌴">🌴</span>
+        <span style="cursor:pointer;font-size:1.5rem;padding:4px;" data-emoji="🗺">🗺</span>
+        <span style="cursor:pointer;font-size:1.5rem;padding:4px;" data-emoji="✈">✈</span>
+        <span style="cursor:pointer;font-size:1.5rem;padding:4px;" data-emoji="🏝">🏝</span>
+        <span style="cursor:pointer;font-size:1.5rem;padding:4px;" data-emoji="🎒">🎒</span>
+        <span style="cursor:pointer;font-size:1.5rem;padding:4px;" data-emoji="🚂">🚂</span>
+        <span style="cursor:pointer;font-size:1.5rem;padding:4px;" data-emoji="🌏">🌏</span>
+      </div>
+      <input type="text" id="trip-emoji" class="form-control" value="✈" style="margin-top:8px;" placeholder="Or type emoji">
+    </div>
+    <div class="form-group">
+      <label>Currency</label>
+      <select id="trip-currency" class="form-control">
+        <option value="INR">₹ INR</option>
+        <option value="USD">$ USD</option>
+        <option value="EUR">€ EUR</option>
+        <option value="GBP">£ GBP</option>
+        <option value="JPY">¥ JPY</option>
+      </select>
+    </div>
+    <button class="btn btn-gold w-full" id="create-trip-btn">Create Trip 🚀</button>
+  </div>
+</div>
+
+<div id="add-pack-modal" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Add Packing Item</h3>
+      <button class="modal-close" data-close="add-pack-modal">✕</button>
+    </div>
+    <div class="form-group">
+      <label>Item Name</label>
+      <input type="text" id="pack-item-name" class="form-control" placeholder="e.g. Sunscreen SPF 50">
+    </div>
+    <div class="form-group">
+      <label>Category</label>
+      <select id="pack-item-cat" class="form-control">
+        <option value="Clothing">👕 Clothing</option>
+        <option value="Toiletries">🧴 Toiletries</option>
+        <option value="Electronics">📱 Electronics</option>
+        <option value="Documents">📋 Documents</option>
+        <option value="Medicines">💊 Medicines</option>
+        <option value="Activities">🎯 Activities</option>
+        <option value="Miscellaneous">📦 Miscellaneous</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Assign to Member (optional)</label>
+      <input type="text" id="pack-item-assign" class="form-control" placeholder="e.g. Alice">
+    </div>
+    <button class="btn btn-gold w-full" id="save-pack-item-btn">Add Item</button>
+  </div>
+</div>
+
+<div id="add-expense-modal" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Log Expense 💰</h3>
+      <button class="modal-close" data-close="add-expense-modal">✕</button>
+    </div>
+    <div class="form-group">
+      <label>Description</label>
+      <input type="text" id="exp-title" class="form-control" placeholder="e.g. Hotel booking">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Amount</label>
+        <input type="number" id="exp-amount" class="form-control" placeholder="0.00" min="0">
+      </div>
+      <div class="form-group">
+        <label>Category</label>
+        <select id="exp-cat" class="form-control">
+          <option>Flights</option>
+          <option>Hotels</option>
+          <option>Food</option>
+          <option>Activities</option>
+          <option>Shopping</option>
+          <option>Miscellaneous</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Date</label>
+      <input type="date" id="exp-date" class="form-control">
+    </div>
+    <button class="btn btn-gold w-full" id="save-expense-btn">Log Expense</button>
+  </div>
+</div>
+
+<div id="maps-key-modal" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>🔑 Google Maps API Key</h3>
+      <button class="modal-close" data-close="maps-key-modal">✕</button>
+    </div>
+    <p style="color:var(--text2);font-size:0.88rem;line-height:1.6;margin-bottom:16px;">
+      Enter your Google Maps API key to enable live <strong style="color:var(--gold)">Google Reviews</strong>, 
+      ratings, and place details. Your key is stored only on your device.
+    </p>
+    <div style="background:var(--surface2);border-radius:var(--radius-sm);padding:12px;margin-bottom:16px;font-size:0.82rem;color:var(--text3);">
+      <strong style="color:var(--text2)">How to get a key:</strong><br>
+      1. Go to <a href="https://console.cloud.google.com/" target="_blank" style="color:var(--teal)">Google Cloud Console</a><br>
+      2. Enable <em>Places API</em> and <em>Maps JavaScript API</em><br>
+      3. Create credentials → API Key<br>
+      4. Paste it below
+    </div>
+    <div class="form-group">
+      <label>API Key</label>
+      <input type="text" id="maps-api-key-input" class="form-control" placeholder="AIzaSy...">
+    </div>
+    <button class="btn btn-gold w-full" id="save-maps-key-btn">✅ Save & Enable Google Reviews</button>
+    <button class="btn btn-ghost w-full" id="clear-maps-key-btn" style="margin-top:8px">🗑 Clear Saved Key</button>
+  </div>
+</div>
+
+<div id="invite-modal" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Invite Co-planners 👥</h3>
+      <button class="modal-close" data-close="invite-modal">✕</button>
+    </div>
+    <p style="color:var(--text2);font-size:0.88rem;margin-bottom:16px;">Share this trip ID with your friends so they can join:</p>
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 16px;font-family:monospace;font-size:0.88rem;margin-bottom:16px;word-break:break-all;" id="invite-trip-id"></div>
+    <button class="btn btn-teal w-full" id="copy-trip-id-btn">📋 Copy Trip ID</button>
+    <div style="margin-top:16px;border-top:1px solid var(--border);padding-top:16px;">
+      <h4 style="font-size:0.88rem;margin-bottom:10px;">Current Members</h4>
+      <div id="members-list"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== CONFIG ====================
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCAK3IDMOVG3qCBTCkznVMOKJUHb52QJM4",
+  authDomain: "travelmate-6fbb4.firebaseapp.com",
+  projectId: "travelmate-6fbb4",
+  storageBucket: "travelmate-6fbb4.firebasestorage.app",
+  messagingSenderId: "249087351916",
+  appId: "1:249087351916:web:cfbc62213fbed9cad88c49",
+  measurementId: "G-Q6GW5HYHT3"
+};
+
+const PACKING_SUGGESTIONS = {
+  beach: {
+    Clothing: ['Swimwear','Shorts','Light T-shirts','Sun hat','Flip flops','Cover-up','Sunglasses'],
+    Toiletries: ['Sunscreen SPF 50+','After-sun lotion','Moisturiser','Lip balm with SPF','Insect repellent'],
+    Electronics: ['Waterproof phone case','Power bank','Camera','GoPro'],
+    Miscellaneous: ['Beach towel','Sand toys','Snorkelling gear','Cooler bag','Cash for beach shacks']
+  },
+  'hill-station': {
+    Clothing: ['Warm layers','Fleece jacket','Thermal underwear','Rain jacket','Hiking boots','Gloves','Woollen cap','Thick socks'],
+    Toiletries: ['Lip balm','Moisturiser','SPF 30+','Hand cream'],
+    Electronics: ['Headlamp','Power bank','Camera','Walkie-talkies'],
+    Miscellaneous: ['Trekking pole','First aid kit','Trail map','Reusable water bottle','Energy bars']
+  },
+  city: {
+    Clothing: ['Comfortable walking shoes','Smart casual outfits','Light jacket','Day bag'],
+    Documents: ['City transit card','Printed reservations','City map'],
+    Miscellaneous: ['Portable charger','Reusable bag','Snacks','Umbrella','Guidebook']
+  },
+  business: {
+    Clothing: ['Formal suits','Dress shirts','Formal shoes','Belt','Tie'],
+    Electronics: ['Laptop','Laptop charger','Noise-cancelling headphones','Universal adapter','USB hub'],
+    Documents: ['Business cards','Company ID','Expense receipts folder','Meeting notes'],
+    Miscellaneous: ['Portable USB drive','Stationery kit','Breath mints']
+  },
+  adventure: {
+    Clothing: ['Moisture-wicking shirts','Convertible pants','Base layers','Rain gear','Sturdy boots'],
+    Electronics: ['GPS device','Satellite communicator','Solar charger','Action camera'],
+    Medicines: ['First aid kit','Blister plasters','Pain relievers','ORS sachets','Emergency whistle'],
+    Miscellaneous: ['Rope','Multi-tool','Headlamp','Water purification tablets','Emergency blanket']
+  },
+  cultural: {
+    Clothing: ['Modest clothing','Scarves','Comfortable walking shoes','Smart casual wear'],
+    Documents: ['Museum tickets (printed)','Guided tour bookings','Language phrasebook'],
+    Miscellaneous: ['Sketchbook','Camera','Notebook','Comfortable tote bag']
+  },
+  'road-trip': {
+    Clothing: ['Comfortable casual wear','Layers for temperature changes','Sunglasses'],
+    Electronics: ['Car phone mount','Dash cam','Bluetooth speaker','Portable charger'],
+    Miscellaneous: ['Road atlas/offline maps','Snacks','Water bottles','Emergency car kit','Jumper cables','Torch']
+  }
+};
+
+const BUDGET_CATEGORIES = ['Flights','Hotels','Food','Activities','Shopping','Miscellaneous'];
+const CATEGORY_COLORS = {
+  Flights:'#2BBDAB', Hotels:'#E8C47B', Food:'#52B788',
+  Activities:'#FF6B4A', Shopping:'#a78bfa', Miscellaneous:'#8A99B0'
+};
+
+// ==================== FIREBASE INIT ====================
+firebase.initializeApp(FIREBASE_CONFIG);
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+// ==================== STATE ====================
+let currentUser = null;
+let currentTrip = null;
+let currentDay = 1;
+let overviewMap = null, itineraryMap = null;
+let itineraryMarkers = [];
+let budgetChart = null;
+let activePacking = 'All';
+let pdfBlob = null;
+let selectedEmoji = '✈';
+let searchTimeout = null;
+let selectedPlace = null;
+
+// ==================== UTILS ====================
+function showToast(msg, type='info') {
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  document.getElementById('toast-container').appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+function showScreen(name) {
+  ['auth','dashboard','trip'].forEach(s => {
+    document.getElementById(`${s}-screen`).classList.add('hidden');
+  });
+  document.getElementById(`${name}-screen`).classList.remove('hidden');
+  if (name !== 'auth') document.getElementById('app-nav').classList.remove('hidden');
+  else document.getElementById('app-nav').classList.add('hidden');
+}
+
+function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+function formatDate(d) {
+  if (!d) return 'N/A';
+  const dt = d.toDate ? d.toDate() : new Date(d);
+  return dt.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+}
+
+function daysBetween(s, e) {
+  const d1 = new Date(s), d2 = new Date(e);
+  return Math.max(1, Math.ceil((d2 - d1) / 86400000) + 1);
+}
+
+function currencySymbol(c) {
+  return {INR:'₹', USD:'$', EUR:'€', GBP:'£', JPY:'¥'}[c] || '$';
+}
+
+function getTripTypeLabel(t) {
+  return {beach:'🏖 Beach','hill-station':'⛰ Hill Station',city:'🏙 City',business:'💼 Business',adventure:'🧗 Adventure',cultural:'🏛 Cultural','road-trip':'🚗 Road Trip'}[t] || t;
+}
+
+function debounce(fn, ms) {
+  return (...args) => {
+    clearTimeout(searchTimeout);
+    searchTimeout = setTimeout(() => fn(...args), ms);
+  };
+}
+
+// ==================== AUTH ====================
+document.getElementById('google-signin-btn').addEventListener('click', async () => {
+  try {
+    const provider = new firebase.auth.GoogleAuthProvider();
+    await auth.signInWithPopup(provider);
+  } catch(e) { showToast('Sign-in failed: ' + e.message, 'error'); }
+});
+
+document.getElementById('email-signin-btn').addEventListener('click', async () => {
+  const email = document.getElementById('auth-email').value;
+  const pass = document.getElementById('auth-password').value;
+  if(!email||!pass) return showToast('Enter email & password','error');
+  try {
+    await auth.signInWithEmailAndPassword(email, pass);
+  } catch(e) { showToast(e.message,'error'); }
+});
+
+document.getElementById('email-signup-btn').addEventListener('click', async () => {
+  const email = document.getElementById('auth-email').value;
+  const pass = document.getElementById('auth-password').value;
+  if(!email||!pass) return showToast('Enter email & password','error');
+  try {
+    await auth.createUserWithEmailAndPassword(email, pass);
+    showToast('Account created! 🎉','success');
+  } catch(e) { showToast(e.message,'error'); }
+});
+
+document.getElementById('signout-btn').addEventListener('click', () => auth.signOut());
+
+auth.onAuthStateChanged(user => {
+  document.getElementById('loader').classList.add('hidden');
+  currentUser = user;
+  if (user) {
+    // Update nav
+    const av = document.getElementById('nav-avatar');
+    if (user.photoURL) {
+      av.innerHTML = `<img src="${user.photoURL}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
+    } else {
+      av.textContent = (user.displayName||user.email||'U')[0].toUpperCase();
+    }
+    const name = user.displayName || user.email.split('@')[0];
+    document.getElementById('dash-username').textContent = name;
+    showScreen('dashboard');
+    loadTrips();
+    seedPackingSuggestions();
+  } else {
+    showScreen('auth');
+  }
+});
+
+// ==================== SEED PACKING SUGGESTIONS ====================
+async function seedPackingSuggestions() {
+  try {
+    const doc = await db.collection('packingSuggestions').doc('beach').get();
+    if (!doc.exists) {
+      for (const [type, cats] of Object.entries(PACKING_SUGGESTIONS)) {
+        await db.collection('packingSuggestions').doc(type).set({ categories: cats });
+      }
+    }
+  } catch(e) { /* silently fail */ }
+}
+
+// ==================== TRIPS ====================
+async function loadTrips() {
+  try {
+    const snap = await db.collection('trips')
+      .where('ownerId','==', currentUser.uid)
+      .orderBy('createdAt','desc')
+      .get();
+    const trips = snap.docs.map(d => ({id:d.id,...d.data()}));
+    renderTrips(trips);
+  } catch(e) {
+    // Try without orderBy if index missing
+    try {
+      const snap = await db.collection('trips')
+        .where('ownerId','==', currentUser.uid).get();
+      const trips = snap.docs.map(d => ({id:d.id,...d.data()}));
+      renderTrips(trips);
+    } catch(e2) { showToast('Error loading trips','error'); }
+  }
+}
+
+function renderTrips(trips) {
+  const grid = document.getElementById('trips-grid');
+  const now = new Date();
+  let upcoming=0, past=0, dests=new Set();
+  grid.innerHTML = '';
+  if (!trips.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+      <div class="icon">🗺️</div>
+      <h3>No trips yet</h3>
+      <p style="margin-bottom:20px">Start planning your next adventure!</p>
+      <button class="btn btn-gold" onclick="openModal('new-trip-modal')">+ Plan Your First Trip</button>
+    </div>`;
+  } else {
+    trips.forEach(trip => {
+      const end = trip.endDate ? new Date(trip.endDate) : null;
+      const start = trip.startDate ? new Date(trip.startDate) : null;
+      const isUpcoming = start && start > now;
+      const isPast = end && end < now;
+      if(isUpcoming) upcoming++;
+      if(isPast) past++;
+      if(trip.destination) dests.add(trip.destination.split(',')[0]);
+
+      const card = document.createElement('div');
+      card.className = 'trip-card';
+      card.innerHTML = `
+        <div class="trip-card-cover">
+          <span style="position:relative;z-index:1;font-size:3.5rem">${trip.emoji||'✈'}</span>
+          <div style="position:absolute;bottom:10px;right:10px;z-index:1">
+            <span class="badge ${isUpcoming?'badge-teal':isPast?'badge-gold':'badge-sage'}">
+              ${isUpcoming?'Upcoming':isPast?'Completed':'Ongoing'}
+            </span>
+          </div>
+        </div>
+        <div class="trip-card-body">
+          <div class="trip-card-title">${trip.name}</div>
+          <div class="trip-card-sub">
+            <span>📍 ${trip.destination}</span>
+            <span>${getTripTypeLabel(trip.tripType)}</span>
+          </div>
+        </div>
+        <div class="trip-card-footer">
+          <span style="font-size:0.8rem;color:var(--text2)">📅 ${trip.startDate||'TBD'} → ${trip.endDate||'TBD'}</span>
+          <span class="badge badge-gold">${trip.currency||'USD'}</span>
+        </div>
+      `;
+      card.addEventListener('click', () => openTrip(trip.id));
+      grid.appendChild(card);
+    });
+  }
+  document.getElementById('stat-trips').textContent = trips.length;
+  document.getElementById('stat-upcoming').textContent = upcoming;
+  document.getElementById('stat-past').textContent = past;
+  document.getElementById('stat-countries').textContent = dests.size;
+}
+
+document.getElementById('new-trip-btn').addEventListener('click', () => openModal('new-trip-modal'));
+document.getElementById('nav-home-btn').addEventListener('click', () => { showScreen('dashboard'); loadTrips(); });
+document.getElementById('trip-back-btn').addEventListener('click', () => { showScreen('dashboard'); loadTrips(); destroyMaps(); });
+
+async function openTrip(tripId) {
+  try {
+    const doc = await db.collection('trips').doc(tripId).get();
+    if (!doc.exists) return showToast('Trip not found','error');
+    currentTrip = {id:doc.id,...doc.data()};
+    renderTripDetail(currentTrip);
+    showScreen('trip');
+    // Switch to overview tab
+    switchTab('overview');
+    setTimeout(() => {
+      initOverviewMap();
+      loadItinerary();
+      loadPackingItems();
+      loadBudget();
+    }, 300);
+  } catch(e) { showToast('Error opening trip','error'); }
+}
+
+function renderTripDetail(trip) {
+  document.getElementById('trip-hero-emoji').textContent = trip.emoji || '✈';
+  document.getElementById('trip-hero-title').textContent = trip.name;
+  document.getElementById('trip-hero-dest').textContent = '📍 ' + (trip.destination||'Destination');
+  document.getElementById('trip-hero-dates').textContent = `📅 ${trip.startDate||'?'} → ${trip.endDate||'?'}`;
+  document.getElementById('trip-hero-type').innerHTML = `<span class="badge badge-teal">${getTripTypeLabel(trip.tripType)}</span>`;
+
+  const days = trip.startDate && trip.endDate ? daysBetween(trip.startDate, trip.endDate) : 0;
+  document.getElementById('qs-days').textContent = days;
+  document.getElementById('qs-budget').textContent = currencySymbol(trip.currency||'USD') + '0';
+
+  document.getElementById('overview-details').innerHTML = `
+    <div class="info-row"><span class="info-label">Trip Name</span><span class="info-val">${trip.name}</span></div>
+    <div class="info-row"><span class="info-label">Destination</span><span class="info-val">📍 ${trip.destination}</span></div>
+    <div class="info-row"><span class="info-label">Type</span><span class="info-val">${getTripTypeLabel(trip.tripType)}</span></div>
+    <div class="info-row"><span class="info-label">Start Date</span><span class="info-val">${trip.startDate||'TBD'}</span></div>
+    <div class="info-row"><span class="info-label">End Date</span><span class="info-val">${trip.endDate||'TBD'}</span></div>
+    <div class="info-row"><span class="info-label">Duration</span><span class="info-val">${days} days</span></div>
+    <div class="info-row"><span class="info-label">Currency</span><span class="info-val">${trip.currency||'USD'}</span></div>
+  `;
+
+  // Set up day selector
+  renderDaySelector(days);
+}
+
+// ==================== CREATE TRIP ====================
+document.getElementById('create-trip-btn').addEventListener('click', async () => {
+  const name = document.getElementById('trip-name').value.trim();
+  const dest = document.getElementById('trip-destination').value.trim();
+  const start = document.getElementById('trip-start').value;
+  const end = document.getElementById('trip-end').value;
+  const type = document.getElementById('trip-type').value;
+  const currency = document.getElementById('trip-currency').value;
+  const emoji = document.getElementById('trip-emoji').value || selectedEmoji;
+
+  if (!name || !dest) return showToast('Trip name & destination required','error');
+  if (start && end && end < start) return showToast('End date must be after start date','error');
+
+  try {
+    const ref = await db.collection('trips').add({
+      name, destination:dest, startDate:start, endDate:end,
+      tripType:type, currency, emoji,
+      ownerId: currentUser.uid,
+      members: [currentUser.uid],
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    closeModal('new-trip-modal');
+    showToast('Trip created! 🎉','success');
+    // Seed budget categories
+    for (const cat of BUDGET_CATEGORIES) {
+      await db.collection('trips').doc(ref.id)
+        .collection('budgetCategories').doc(cat).set({category:cat, budgeted:0, spent:0});
+    }
+    openTrip(ref.id);
+  } catch(e) { showToast('Error creating trip: '+e.message,'error'); }
+});
+
+// Emoji picker
+document.getElementById('emoji-picker').addEventListener('click', e => {
+  if (e.target.dataset.emoji) {
+    selectedEmoji = e.target.dataset.emoji;
+    document.getElementById('trip-emoji').value = selectedEmoji;
+    document.querySelectorAll('#emoji-picker span').forEach(s => s.style.transform='');
+    e.target.style.transform = 'scale(1.3)';
+  }
+});
+
+// Trip type → auto-select emoji
+document.getElementById('trip-type').addEventListener('change', e => {
+  const map = {beach:'🏖','hill-station':'⛰',city:'🏙',business:'💼',adventure:'🧗',cultural:'🏛','road-trip':'🚗'};
+  if (map[e.target.value]) {
+    document.getElementById('trip-emoji').value = map[e.target.value];
+    selectedEmoji = map[e.target.value];
+  }
+});
+
+// Delete trip
+document.getElementById('trip-delete-btn').addEventListener('click', async () => {
+  if (!confirm('Delete this trip? This action cannot be undone.')) return;
+  try {
+    await db.collection('trips').doc(currentTrip.id).delete();
+    showToast('Trip deleted','success');
+    showScreen('dashboard');
+    loadTrips();
+    destroyMaps();
+  } catch(e) { showToast('Error deleting trip','error'); }
+});
+
+// Invite
+document.getElementById('trip-share-btn').addEventListener('click', () => {
+  document.getElementById('invite-trip-id').textContent = currentTrip.id;
+  loadMembers();
+  openModal('invite-modal');
+});
+document.getElementById('copy-trip-id-btn').addEventListener('click', () => {
+  navigator.clipboard.writeText(currentTrip.id).then(() => showToast('Trip ID copied!','success'));
+});
+
+async function loadMembers() {
+  const ml = document.getElementById('members-list');
+  ml.innerHTML = `<div style="color:var(--text2);font-size:0.85rem">Owner: ${currentUser.displayName||currentUser.email}</div>`;
+}
+
+// ==================== TABS ====================
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+});
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.querySelector(`.tab-btn[data-tab="${tab}"]`).classList.add('active');
+  document.getElementById(`tab-${tab}`).classList.add('active');
+
+  if (tab === 'itinerary') setTimeout(initItineraryMap, 100);
+  if (tab === 'budget') setTimeout(renderBudgetChart, 100);
+  if (tab === 'diary') {
+    setTimeout(loadDiaryPhotos, 100);
+  }
+  if (tab === 'memory-map') {
+    setTimeout(() => {
+      if (document.getElementById('memory-map-photos')) {
+        initMemoryMap();
+      }
+    }, 200);
+  }
+  if (tab === 'nearby') setTimeout(initNearbyModule, 100);
+}
+
+// ==================== MAPS ====================
+function destroyMaps() {
+  if (overviewMap) { overviewMap.remove(); overviewMap = null; }
+  if (itineraryMap) { itineraryMap.remove(); itineraryMap = null; }
+  if (nearbyMap) { nearbyMap.remove(); nearbyMap = null; nearbyDestCoords = null; nearbyPlaces = []; nearbyMarkers = []; }
+}
+
+function initOverviewMap() {
+  if (overviewMap) overviewMap.remove();
+  const el = document.getElementById('overview-map');
+  overviewMap = L.map(el, {zoomControl:true, attributionControl:false}).setView([20,78],4);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{
+    maxZoom:19
+  }).addTo(overviewMap);
+
+  // Try to geocode the destination
+  geocodeAndMark(currentTrip.destination, overviewMap, true);
+}
+
+function initItineraryMap() {
+  if (itineraryMap) return; // already initialized
+  const el = document.getElementById('itinerary-map');
+  itineraryMap = L.map(el, {zoomControl:true, attributionControl:false}).setView([20,78],4);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{
+    maxZoom:19
+  }).addTo(itineraryMap);
+  renderItineraryMarkers();
+}
+
+async function geocodeAndMark(query, map, flyTo) {
+  try {
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1`);
+    const data = await res.json();
+    if (data.length) {
+      const {lat, lon, display_name} = data[0];
+      const marker = L.marker([lat,lon], {
+        icon: L.divIcon({
+          className:'',
+          html:`<div style="background:var(--gold);width:16px;height:16px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,0.5)"></div>`,
+          iconAnchor:[8,8]
+        })
+      }).addTo(map).bindPopup(`<b>${query}</b>`);
+      if (flyTo) map.flyTo([lat,lon], 8, {duration:1.5});
+      return {lat:parseFloat(lat), lon:parseFloat(lon)};
+    }
+  } catch(e) {}
+  return null;
+}
+
+async function renderItineraryMarkers() {
+  if (!itineraryMap) return;
+  itineraryMarkers.forEach(m => m.remove());
+  itineraryMarkers = [];
+
+  try {
+    const snap = await db.collection('trips').doc(currentTrip.id)
+      .collection('itinerary').get();
+    const allPlaces = [];
+    snap.docs.forEach(doc => {
+      const {places=[]} = doc.data();
+      places.forEach(p => { if(p.lat&&p.lon) allPlaces.push(p); });
+    });
+
+    allPlaces.forEach((p, i) => {
+      const marker = L.marker([p.lat, p.lon], {
+        icon: L.divIcon({
+          className:'',
+          html:`<div style="background:var(--coral);width:24px;height:24px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:800">${i+1}</div>`,
+          iconAnchor:[12,12]
+        })
+      }).addTo(itineraryMap).bindPopup(`<b>${p.name}</b>${p.notes?'<br><small>'+p.notes+'</small>':''}`);
+      itineraryMarkers.push(marker);
+    });
+
+    if (allPlaces.length > 0) {
+      const bounds = L.latLngBounds(allPlaces.map(p=>[p.lat,p.lon]));
+      itineraryMap.fitBounds(bounds, {padding:[40,40]});
+    } else {
+      geocodeAndMark(currentTrip.destination, itineraryMap, true);
+    }
+  } catch(e) {}
+}
+
+// ==================== ITINERARY ====================
+function renderDaySelector(days) {
+  const sel = document.getElementById('day-selector');
+  sel.innerHTML = '';
+  for (let i=1; i<=Math.max(days,1); i++) {
+    const btn = document.createElement('button');
+    btn.className = 'day-btn' + (i===currentDay?' active':'');
+    btn.textContent = `Day ${i}`;
+    if (currentTrip.startDate) {
+      const d = new Date(currentTrip.startDate);
+      d.setDate(d.getDate() + i - 1);
+      btn.title = d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+    }
+    btn.addEventListener('click', () => {
+      currentDay = i;
+      document.querySelectorAll('.day-btn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      loadDayPlaces();
+    });
+    sel.appendChild(btn);
+  }
+  loadDayPlaces();
+}
+
+async function loadItinerary() {
+  const days = currentTrip.startDate && currentTrip.endDate
+    ? daysBetween(currentTrip.startDate, currentTrip.endDate) : 1;
+  renderDaySelector(days);
+}
+
+async function loadDayPlaces() {
+  const list = document.getElementById('day-places-list');
+  list.innerHTML = '<div style="color:var(--text3);font-size:0.85rem">Loading...</div>';
+  try {
+    const doc = await db.collection('trips').doc(currentTrip.id)
+      .collection('itinerary').doc(`day${currentDay}`).get();
+    const places = doc.exists ? (doc.data().places||[]) : [];
+    renderPlacesList(places);
+
+    // Update quick stats
+    let total = 0;
+    const snap = await db.collection('trips').doc(currentTrip.id).collection('itinerary').get();
+    snap.docs.forEach(d => { total += (d.data().places||[]).length; });
+    document.getElementById('qs-places').textContent = total;
+  } catch(e) { list.innerHTML = '<div style="color:var(--text3)">No places yet.</div>'; }
+}
+
+function renderPlacesList(places) {
+  const list = document.getElementById('day-places-list');
+  if (!places.length) {
+    list.innerHTML = '<div style="color:var(--text3);font-size:0.85rem;padding:8px 0">No places added for this day. Search and add below!</div>';
+    return;
+  }
+  list.innerHTML = places.map((p,i) => `
+    <div class="place-item">
+      <div class="place-num">${i+1}</div>
+      <div class="place-info">
+        <h4>${p.name}</h4>
+        ${p.notes?`<p>${p.notes}</p>`:''}
+      </div>
+      <button class="place-remove" onclick="removePlace(${i})">✕</button>
+    </div>
+  `).join('');
+}
+
+// Place search with Nominatim
+const placeSearchInput = document.getElementById('place-search-input');
+const placeSuggestions = document.getElementById('place-suggestions');
+
+placeSearchInput.addEventListener('input', debounce(async (e) => {
+  const q = e.target.value.trim();
+  if (q.length < 3) { placeSuggestions.classList.remove('show'); return; }
+  try {
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&limit=5&addressdetails=1`);
+    const data = await res.json();
+    placeSuggestions.innerHTML = data.map(item => `
+      <div class="suggestion-item"
+        data-name="${item.display_name.split(',').slice(0,2).join(',').trim()}"
+        data-lat="${item.lat}" data-lon="${item.lon}"
+        data-full="${item.display_name}">
+        📍 ${item.display_name.split(',').slice(0,3).join(', ')}
+      </div>
+    `).join('') || '<div class="suggestion-item" style="color:var(--text3)">No results found</div>';
+    placeSuggestions.classList.add('show');
+  } catch(e) {}
+}, 400));
+
+placeSuggestions.addEventListener('click', e => {
+  const item = e.target.closest('.suggestion-item');
+  if (!item || !item.dataset.name) return;
+  selectedPlace = {
+    name: item.dataset.name,
+    lat: parseFloat(item.dataset.lat),
+    lon: parseFloat(item.dataset.lon)
+  };
+  placeSearchInput.value = item.dataset.name;
+  placeSuggestions.classList.remove('show');
+});
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.place-search-wrap')) placeSuggestions.classList.remove('show');
+});
+
+document.getElementById('add-place-btn').addEventListener('click', async () => {
+  if (!selectedPlace && !placeSearchInput.value.trim()) return showToast('Search for a place first','error');
+  const notes = document.getElementById('place-notes-input').value.trim();
+  const placeToAdd = selectedPlace || { name: placeSearchInput.value.trim(), lat: null, lon: null };
+  placeToAdd.notes = notes;
+
+  try {
+    const ref = db.collection('trips').doc(currentTrip.id)
+      .collection('itinerary').doc(`day${currentDay}`);
+    const doc = await ref.get();
+    const places = doc.exists ? (doc.data().places||[]) : [];
+    places.push(placeToAdd);
+    await ref.set({ day:currentDay, places }, {merge:true});
+    placeSearchInput.value = '';
+    document.getElementById('place-notes-input').value = '';
+    selectedPlace = null;
+    loadDayPlaces();
+    showToast('Place added! 📍','success');
+    renderItineraryMarkers();
+  } catch(e) { showToast('Error adding place','error'); }
+});
+
+window.removePlace = async (idx) => {
+  try {
+    const ref = db.collection('trips').doc(currentTrip.id)
+      .collection('itinerary').doc(`day${currentDay}`);
+    const doc = await ref.get();
+    const places = doc.data()?.places || [];
+    places.splice(idx, 1);
+    await ref.update({places});
+    loadDayPlaces();
+    renderItineraryMarkers();
+    showToast('Place removed','success');
+  } catch(e) { showToast('Error removing place','error'); }
+};
+
+// ==================== PACKING LIST ====================
+async function loadPackingItems() {
+  // Load suggestions
+  await loadPackingSuggestions();
+  await renderPackingItems();
+}
+
+async function loadPackingSuggestions() {
+  const tripType = currentTrip.tripType;
+  const suggestions = PACKING_SUGGESTIONS[tripType] || {};
+
+  // Check already added items
+  let addedNames = [];
+  try {
+    const snap = await db.collection('trips').doc(currentTrip.id)
+      .collection('packingItems').get();
+    addedNames = snap.docs.map(d => d.data().name.toLowerCase());
+  } catch(e) {}
+
+  const chips = document.getElementById('suggestions-chips');
+  const allSuggestions = Object.values(suggestions).flat().filter(s => !addedNames.includes(s.toLowerCase()));
+
+  if (!allSuggestions.length) {
+    document.getElementById('suggestions-section').classList.add('hidden');
+    return;
+  }
+  document.getElementById('suggestions-section').classList.remove('hidden');
+
+  chips.innerHTML = allSuggestions.map(s => `
+    <span class="suggestion-chip" data-name="${s}" data-cat="${getCatForItem(s, suggestions)}" onclick="acceptSuggestion(this)">${s}</span>
+    <span onclick="rejectSuggestion(this)" style="cursor:pointer;font-size:0.75rem;color:var(--text3);margin-right:4px" title="Dismiss">✕</span>
+  `).join('');
+}
+
+function getCatForItem(name, suggestions) {
+  for (const [cat, items] of Object.entries(suggestions)) {
+    if (items.includes(name)) return cat;
+  }
+  return 'Miscellaneous';
+}
+
+window.acceptSuggestion = async (el) => {
+  const name = el.dataset.name;
+  const cat = el.dataset.cat;
+  try {
+    await db.collection('trips').doc(currentTrip.id).collection('packingItems').add({
+      name, category:cat, packed:false, assignedTo:'', isCustom:false,
+      addedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    el.nextSibling.remove();
+    el.remove();
+    renderPackingItems();
+    showToast(`${name} added to packing list 🎒`,'success');
+  } catch(e) {}
+};
+
+window.rejectSuggestion = (el) => {
+  el.previousSibling.classList.add('rejected');
+  el.style.display = 'none';
+};
+
+document.getElementById('accept-all-suggestions-btn').addEventListener('click', async () => {
+  const chips = document.querySelectorAll('.suggestion-chip:not(.rejected)');
+  for (const chip of chips) {
+    const name = chip.dataset.name;
+    const cat = chip.dataset.cat;
+    try {
+      await db.collection('trips').doc(currentTrip.id).collection('packingItems').add({
+        name, category:cat, packed:false, assignedTo:'', isCustom:false,
+        addedAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    } catch(e) {}
+  }
+  document.getElementById('suggestions-section').classList.add('hidden');
+  renderPackingItems();
+  showToast('All suggestions added! 🎉','success');
+});
+
+async function renderPackingItems() {
+  const snap = await db.collection('trips').doc(currentTrip.id)
+    .collection('packingItems').get();
+  const items = snap.docs.map(d => ({id:d.id,...d.data()}));
+
+  // Categories
+  const cats = ['All',...new Set(items.map(i=>i.category).filter(Boolean))];
+  const catsEl = document.getElementById('packing-cats');
+  catsEl.innerHTML = cats.map(c => `
+    <button class="pack-cat-btn ${c===activePacking?'active':''}" onclick="filterPacking('${c}')">${c} (${c==='All'?items.length:items.filter(i=>i.category===c).length})</button>
+  `).join('');
+
+  const filtered = activePacking==='All' ? items : items.filter(i=>i.category===activePacking);
+  document.getElementById('active-cat-title').textContent = activePacking==='All'?'All Items':activePacking;
+
+  const packed = items.filter(i=>i.packed).length;
+  const pct = items.length ? Math.round(packed/items.length*100) : 0;
+  document.getElementById('packing-progress-bar').style.width = pct+'%';
+  document.getElementById('packing-progress-text').textContent = `${packed} of ${items.length} packed`;
+  document.getElementById('qs-packed').textContent = pct+'%';
+
+  const list = document.getElementById('pack-items-list');
+  if (!filtered.length) {
+    list.innerHTML = '<div style="color:var(--text3);font-size:0.85rem;padding:12px 0">No items in this category.</div>';
+    return;
+  }
+  list.innerHTML = filtered.map(item => `
+    <div class="pack-item ${item.packed?'packed':''}" id="pi-${item.id}">
+      <div class="pack-checkbox ${item.packed?'checked':''}" onclick="togglePacked('${item.id}',${!item.packed})">
+        ${item.packed?'✓':''}
+      </div>
+      <span class="pack-name">${item.name}</span>
+      <span class="pack-assign">${item.assignedTo||''}</span>
+      <button class="pack-del" onclick="deletePackItem('${item.id}')">🗑</button>
+    </div>
+  `).join('');
+}
+
+window.filterPacking = (cat) => { activePacking=cat; renderPackingItems(); };
+
+window.togglePacked = async (id, val) => {
+  await db.collection('trips').doc(currentTrip.id)
+    .collection('packingItems').doc(id).update({packed:val});
+  renderPackingItems();
+};
+
+window.deletePackItem = async (id) => {
+  await db.collection('trips').doc(currentTrip.id)
+    .collection('packingItems').doc(id).delete();
+  renderPackingItems();
+};
+
+document.getElementById('add-pack-item-btn').addEventListener('click', () => openModal('add-pack-modal'));
+document.getElementById('save-pack-item-btn').addEventListener('click', async () => {
+  const name = document.getElementById('pack-item-name').value.trim();
+  if (!name) return showToast('Item name required','error');
+  const cat = document.getElementById('pack-item-cat').value;
+  const assign = document.getElementById('pack-item-assign').value.trim();
+  try {
+    await db.collection('trips').doc(currentTrip.id).collection('packingItems').add({
+      name, category:cat, packed:false, assignedTo:assign, isCustom:true,
+      addedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    closeModal('add-pack-modal');
+    document.getElementById('pack-item-name').value = '';
+    document.getElementById('pack-item-assign').value = '';
+    renderPackingItems();
+    showToast('Item added!','success');
+  } catch(e) { showToast('Error adding item','error'); }
+});
+
+// ==================== BUDGET ====================
+async function loadBudget() {
+  const snap = await db.collection('trips').doc(currentTrip.id)
+    .collection('budgetCategories').get();
+  const cats = {};
+  snap.docs.forEach(d => { cats[d.data().category] = d.data(); });
+
+  renderBudgetForm(cats);
+  await loadExpenses(cats);
+  renderBudgetChart();
+}
+
+function renderBudgetForm(cats) {
+  const sym = currencySymbol(currentTrip.currency||'USD');
+  const form = document.getElementById('budget-categories-form');
+  form.innerHTML = `
+    <div class="budget-cat-row budget-header">
+      <span>Category</span>
+      <span>Budgeted (${sym})</span>
+      <span>Spent (${sym})</span>
+      <span>Diff</span>
+      <span></span>
+    </div>
+  ` + BUDGET_CATEGORIES.map(cat => {
+    const d = cats[cat] || {budgeted:0, spent:0};
+    const diff = d.budgeted - d.spent;
+    const over = diff < 0;
+    return `
+      <div class="budget-cat-row ${over?'over':''}">
+        <span style="font-weight:600;font-size:0.82rem">${cat}</span>
+        <input class="budget-input" type="number" id="bcat-${cat}"
+          value="${d.budgeted}" min="0" placeholder="0">
+        <input class="budget-input" type="number" value="${d.spent}" readonly
+          style="opacity:0.6;cursor:not-allowed">
+        <span class="${over?'over-badge':'text-sage'}" style="font-size:0.78rem;font-weight:700">
+          ${over?'−'+sym+Math.abs(diff).toFixed(0):'+'+sym+Math.abs(diff).toFixed(0)}
+        </span>
+        <span></span>
+      </div>
+    `;
+  }).join('');
+
+  updateBudgetTotals(cats);
+}
+
+function updateBudgetTotals(cats) {
+  const sym = currencySymbol(currentTrip.currency||'USD');
+  let total=0, spent=0;
+  BUDGET_CATEGORIES.forEach(cat => {
+    const inp = document.getElementById(`bcat-${cat}`);
+    const bud = inp ? parseFloat(inp.value||0) : (cats[cat]?.budgeted||0);
+    const sp = cats[cat]?.spent || 0;
+    total += bud; spent += sp;
+  });
+  document.getElementById('b-total-budget').textContent = sym + total.toFixed(0);
+  document.getElementById('b-total-spent').textContent = sym + spent.toFixed(0);
+  const rem = total - spent;
+  const remEl = document.getElementById('b-remaining');
+  remEl.textContent = sym + Math.abs(rem).toFixed(0);
+  remEl.style.color = rem < 0 ? 'var(--coral)' : 'var(--sage)';
+  document.getElementById('qs-budget').textContent = sym + total.toFixed(0);
+}
+
+document.getElementById('save-budget-btn').addEventListener('click', async () => {
+  try {
+    for (const cat of BUDGET_CATEGORIES) {
+      const inp = document.getElementById(`bcat-${cat}`);
+      if (inp) {
+        await db.collection('trips').doc(currentTrip.id)
+          .collection('budgetCategories').doc(cat)
+          .set({category:cat, budgeted:parseFloat(inp.value||0)}, {merge:true});
+      }
+    }
+    showToast('Budget saved! 💰','success');
+    loadBudget();
+  } catch(e) { showToast('Error saving budget','error'); }
+});
+
+async function loadExpenses(cats) {
+  const snap = await db.collection('trips').doc(currentTrip.id)
+    .collection('expenses').orderBy('date','desc').get()
+    .catch(() => db.collection('trips').doc(currentTrip.id).collection('expenses').get());
+
+  const expenses = snap.docs.map(d => ({id:d.id,...d.data()}));
+  const sym = currencySymbol(currentTrip.currency||'USD');
+
+  // Aggregate spent per category
+  const catSpent = {};
+  BUDGET_CATEGORIES.forEach(c => catSpent[c]=0);
+  expenses.forEach(e => { if(catSpent[e.category]!==undefined) catSpent[e.category]+=parseFloat(e.amount||0); });
+
+  // Update spent in Firestore
+  for (const [cat, spent] of Object.entries(catSpent)) {
+    await db.collection('trips').doc(currentTrip.id)
+      .collection('budgetCategories').doc(cat)
+      .set({spent}, {merge:true}).catch(()=>{});
+  }
+
+  const list = document.getElementById('expense-list');
+  if (!expenses.length) {
+    list.innerHTML = '<div style="color:var(--text3);font-size:0.85rem;padding:8px 0">No expenses logged yet.</div>';
+  } else {
+    list.innerHTML = expenses.slice(0,10).map(e => `
+      <div class="expense-item">
+        <div>
+          <div style="font-weight:600;font-size:0.88rem">${e.title}</div>
+          <div style="font-size:0.75rem;color:var(--text2)">${e.date||''}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="background:${CATEGORY_COLORS[e.category]||'#555'}22;color:${CATEGORY_COLORS[e.category]||'#888'};padding:2px 8px;border-radius:10px;font-size:0.72rem;font-weight:700">${e.category}</span>
+          <span style="font-weight:700;font-size:0.9rem">${sym}${parseFloat(e.amount||0).toFixed(0)}</span>
+          <button onclick="deleteExpense('${e.id}')" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:0.8rem">✕</button>
+        </div>
+      </div>
+    `).join('');
+  }
+}
+
+window.deleteExpense = async (id) => {
+  await db.collection('trips').doc(currentTrip.id).collection('expenses').doc(id).delete();
+  loadBudget();
+};
+
+document.getElementById('add-expense-btn').addEventListener('click', () => {
+  document.getElementById('exp-date').value = new Date().toISOString().split('T')[0];
+  openModal('add-expense-modal');
+});
+
+document.getElementById('save-expense-btn').addEventListener('click', async () => {
+  const title = document.getElementById('exp-title').value.trim();
+  const amount = parseFloat(document.getElementById('exp-amount').value);
+  const cat = document.getElementById('exp-cat').value;
+  const date = document.getElementById('exp-date').value;
+  if (!title || !amount) return showToast('Title and amount required','error');
+  try {
+    await db.collection('trips').doc(currentTrip.id).collection('expenses').add({
+      title, amount, category:cat, date,
+      addedBy: currentUser.uid,
+      addedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    closeModal('add-expense-modal');
+    document.getElementById('exp-title').value='';
+    document.getElementById('exp-amount').value='';
+    showToast('Expense logged!','success');
+    loadBudget();
+  } catch(e) { showToast('Error logging expense','error'); }
+});
+
+// ==================== BUDGET CHART ====================
+async function renderBudgetChart() {
+  const snap = await db.collection('trips').doc(currentTrip.id)
+    .collection('budgetCategories').get().catch(()=>null);
+  if (!snap) return;
+
+  const cats = {};
+  snap.docs.forEach(d => { cats[d.data().category] = d.data(); });
+
+  const labels = BUDGET_CATEGORIES;
+  const budgeted = labels.map(c => cats[c]?.budgeted||0);
+  const spent = labels.map(c => cats[c]?.spent||0);
+
+  const ctx = document.getElementById('budget-chart');
+  if (budgetChart) budgetChart.destroy();
+
+  budgetChart = new Chart(ctx, {
+    type:'bar',
+    data:{
+      labels,
+      datasets:[
+        {
+          label:'Budget',
+          data:budgeted,
+          backgroundColor:'rgba(232,196,123,0.7)',
+          borderColor:'#E8C47B',
+          borderWidth:1,
+          borderRadius:6
+        },
+        {
+          label:'Actual',
+          data:spent,
+          backgroundColor: spent.map((s,i) => s > budgeted[i]
+            ? 'rgba(255,107,74,0.7)' : 'rgba(43,189,171,0.7)'),
+          borderColor: spent.map((s,i) => s > budgeted[i] ? '#FF6B4A' : '#2BBDAB'),
+          borderWidth:1,
+          borderRadius:6
+        }
+      ]
+    },
+    options:{
+      responsive:true,
+      plugins:{
+        legend:{ labels:{color:'#EDF2F4', font:{family:'Nunito',size:12}} },
+        tooltip:{
+          callbacks:{
+            label:(ctx) => {
+              const sym = currencySymbol(currentTrip.currency||'USD');
+              return `${ctx.dataset.label}: ${sym}${ctx.raw.toFixed(0)}`;
+            }
+          }
+        }
+      },
+      scales:{
+        x:{ ticks:{color:'#8A99B0'}, grid:{color:'rgba(255,255,255,0.05)'} },
+        y:{ ticks:{color:'#8A99B0'}, grid:{color:'rgba(255,255,255,0.05)'} }
+      }
+    }
+  });
+}
+
+// ==================== NEARBY PLACES ====================
+const NEARBY_CATEGORIES = [
+  { id:'all',         label:'All',         icon:'🗺️', color:'#E8C47B', tags:[] },
+  { id:'atm',         label:'ATM',         icon:'💳', color:'#2BBDAB', tags:[['amenity','atm']] },
+  { id:'bank',        label:'Bank',        icon:'🏦', color:'#52B788', tags:[['amenity','bank']] },
+  { id:'hospital',    label:'Hospital',    icon:'🏥', color:'#FF6B4A', tags:[['amenity','hospital'],['amenity','clinic'],['amenity','doctors']] },
+  { id:'police',      label:'Police',      icon:'🚓', color:'#a78bfa', tags:[['amenity','police']] },
+  { id:'pharmacy',    label:'Pharmacy',    icon:'💊', color:'#E8C47B', tags:[['amenity','pharmacy']] },
+  { id:'restaurant',  label:'Restaurant',  icon:'🍽️', color:'#52B788', tags:[['amenity','restaurant']] },
+  { id:'cafe',        label:'Café',        icon:'☕', color:'#C4A882', tags:[['amenity','cafe']] },
+  { id:'fast_food',   label:'Fast Food',   icon:'🍔', color:'#FF6B4A', tags:[['amenity','fast_food']] },
+  { id:'hotel',       label:'Hotel',       icon:'🏨', color:'#C4A882', tags:[['tourism','hotel'],['tourism','guest_house']] },
+  { id:'fuel',        label:'Petrol',      icon:'⛽', color:'#8A99B0', tags:[['amenity','fuel']] },
+  { id:'supermarket', label:'Market',      icon:'🛒', color:'#2BBDAB', tags:[['shop','supermarket'],['shop','convenience']] },
+  { id:'park',        label:'Park/Attraction', icon:'🌳', color:'#52B788', tags:[['leisure','park'],['tourism','attraction']] },
+  { id:'bus_station', label:'Bus/Transit', icon:'🚌', color:'#a78bfa', tags:[['amenity','bus_station'],['highway','bus_stop']] },
+];
+
+let nearbyActiveCategory = 'all';
+let nearbyPlaces = [];
+let nearbyMap = null;
+let nearbyMarkers = [];
+let nearbyDestCoords = null;
+let mapsApiKey = '';
+try { mapsApiKey = localStorage.getItem('tm_maps_api_key') || ''; } catch(e) {}
+
+function initNearbyModule() {
+  const slider = document.getElementById('nearby-radius');
+  if (!slider._bound) {
+    slider._bound = true;
+    slider.addEventListener('input', () => {
+      const val = parseInt(slider.value);
+      document.getElementById('radius-label').textContent = val >= 1000 ? (val/1000).toFixed(1)+' km' : val+'m';
+    });
+  }
+  renderNearbyCategoryPills();
+  updateNearbyApiNotice();
+  if (!nearbyMap) {
+    const el = document.getElementById('nearby-map');
+    nearbyMap = L.map(el, { zoomControl:true, attributionControl:false }).setView([20,78], 5);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom:19 }).addTo(nearbyMap);
+    setTimeout(() => nearbyMap.invalidateSize(), 200);
+  }
+}
+
+function updateNearbyApiNotice() {
+  const notice = document.getElementById('nearby-api-notice');
+  if (!notice) return;
+  if (mapsApiKey) {
+    notice.innerHTML = '<div class="notice-text"><div class="google-g"></div><span style="color:var(--sage);font-weight:600">Google Reviews Active</span><span style="color:var(--text3);font-size:0.8rem"> · Live ratings enabled</span></div><button class="btn btn-ghost btn-sm" onclick="openModal(\'maps-key-modal\')">⚙ Change Key</button>';
+    notice.style.borderColor = 'rgba(82,183,136,0.3)';
+    notice.style.background = 'rgba(82,183,136,0.06)';
+  } else {
+    notice.innerHTML = '<div class="notice-text"><span>⭐</span><span><strong>Google Reviews</strong> – Add your Maps API key to see live ratings & reviews</span></div><button class="btn btn-teal btn-sm" onclick="openModal(\'maps-key-modal\')">🔑 Add API Key</button>';
+    notice.style.borderColor = 'rgba(232,196,123,0.25)';
+    notice.style.background = 'rgba(232,196,123,0.08)';
+  }
+}
+
+function renderNearbyCategoryPills() {
+  const el = document.getElementById('nearby-cat-pills');
+  if (!el) return;
+  el.innerHTML = NEARBY_CATEGORIES.map(c =>
+    '<button class="nearby-cat-pill ' + (c.id===nearbyActiveCategory?'active':'') + '" style="--pill-color:' + c.color + '" onclick="setNearbyCategory(\'' + c.id + '\')">' + c.icon + ' ' + c.label + '</button>'
+  ).join('');
+}
+
+window.setNearbyCategory = function(catId) {
+  nearbyActiveCategory = catId;
+  renderNearbyCategoryPills();
+  renderNearbyPlacesList();
+  updateNearbyMapMarkers();
+};
+
+function haversineDistance(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const toRad = x => x * Math.PI / 180;
+  const dLat = toRad(lat2-lat1), dLon = toRad(lon2-lon1);
+  const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+function fmtDist(m) {
+  return m < 1000 ? Math.round(m)+'m away' : (m/1000).toFixed(1)+'km away';
+}
+
+function renderStarRating(rating, reviewCount) {
+  if (!rating) return '';
+  const full = Math.floor(rating);
+  const half = (rating % 1) >= 0.4 ? 1 : 0;
+  const empty = 5 - full - half;
+  const stars = '★'.repeat(full) + (half ? '½' : '') + '☆'.repeat(empty);
+  return '<div class="star-row"><span class="stars">' + stars + '</span><span class="rating-num">' + rating.toFixed(1) + '</span>' + (reviewCount ? '<span class="review-count">(' + reviewCount + ' reviews)</span>' : '') + '<span class="google-reviews-badge"><span class="google-g"></span> Google</span></div>';
+}
+
+function getCategoryForEl(el) {
+  for (const cat of NEARBY_CATEGORIES) {
+    if (!cat.tags.length) continue;
+    for (const [k,v] of cat.tags) {
+      if (el.tags && el.tags[k] === v) return cat;
+    }
+  }
+  return null;
+}
+
+async function fetchNearbyPlaces() {
+  const listEl = document.getElementById('nearby-places-list');
+  listEl.innerHTML = '<div class="nearby-loading"><div class="spinner" style="width:22px;height:22px;border-width:2px"></div>  Searching nearby places...</div>';
+  const statsBar = document.getElementById('nearby-stats-bar');
+  if (statsBar) statsBar.style.display = 'none';
+
+  if (!nearbyDestCoords) {
+    try {
+      const res = await fetch('https://nominatim.openstreetmap.org/search?format=json&q=' + encodeURIComponent(currentTrip.destination) + '&limit=1');
+      const data = await res.json();
+      if (data.length) nearbyDestCoords = { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon) };
+    } catch(e) {}
+  }
+
+  if (!nearbyDestCoords) {
+    listEl.innerHTML = '<div class="nearby-empty"><div class="icon">📍</div><p>Could not locate your destination. Check the trip destination name and try again.</p></div>';
+    return;
+  }
+
+  const {lat, lon} = nearbyDestCoords;
+  const radius = document.getElementById('nearby-radius').value;
+
+  if (nearbyMap) {
+    nearbyMap.flyTo([lat, lon], 14, { duration:1.5 });
+    setTimeout(() => nearbyMap.invalidateSize(), 300);
+  }
+
+  const allCats = NEARBY_CATEGORIES.filter(c => c.tags.length);
+  const parts = [];
+  allCats.forEach(cat => {
+    cat.tags.forEach(function(pair) {
+      parts.push('node["' + pair[0] + '"="' + pair[1] + '"](around:' + radius + ',' + lat + ',' + lon + ');');
+      parts.push('way["' + pair[0] + '"="' + pair[1] + '"](around:' + radius + ',' + lat + ',' + lon + ');');
+    });
+  });
+  const query = '[out:json][timeout:30];(' + parts.join('') + ');out center body;';
+
+  try {
+    const res = await fetch('https://overpass-api.de/api/interpreter', {
+      method:'POST', body:query,
+      headers:{'Content-Type':'text/plain'}
+    });
+    const data = await res.json();
+
+    nearbyPlaces = [];
+    const seen = new Set();
+
+    for (const el of data.elements) {
+      const elLat = el.lat != null ? el.lat : (el.center ? el.center.lat : null);
+      const elLon = el.lon != null ? el.lon : (el.center ? el.center.lon : null);
+      if (!elLat || !elLon) continue;
+
+      const cat = getCategoryForEl(el);
+      if (!cat) continue;
+
+      const name = (el.tags && (el.tags.name || el.tags['name:en'] || el.tags['name:hi'])) || cat.label;
+      const key = name + ':' + Math.round(elLat*1000) + ':' + Math.round(elLon*1000);
+      if (seen.has(key)) continue;
+      seen.add(key);
+
+      const dist = haversineDistance(lat, lon, elLat, elLon);
+
+      nearbyPlaces.push({
+        id: el.id,
+        name: name,
+        category: cat.id,
+        categoryLabel: cat.label,
+        categoryIcon: cat.icon,
+        categoryColor: cat.color,
+        lat: elLat, lon: elLon,
+        distance: dist,
+        tags: el.tags || {},
+        phone: (el.tags && (el.tags.phone || el.tags['contact:phone'])) || null,
+        website: (el.tags && (el.tags.website || el.tags['contact:website'])) || null,
+        openingHours: (el.tags && el.tags.opening_hours) || null,
+        cuisine: (el.tags && el.tags.cuisine) || null,
+        googleRating: null,
+        googleReviews: null,
+        openNow: null,
+      });
+    }
+
+    nearbyPlaces.sort(function(a,b) { return a.distance - b.distance; });
+
+    // Fetch Google Maps Details via JS API instead of throwing CORS errors
+    if (mapsApiKey && nearbyPlaces.length) {
+      await fetchGoogleRatings(nearbyPlaces.slice(0, 20));
+    }
+
+    renderNearbyPlacesList();
+    renderNearbyStats();
+    updateNearbyMapMarkers();
+
+  } catch(e) {
+    listEl.innerHTML = '<div class="nearby-empty"><div class="icon">❌</div><p>Error fetching nearby places. Check your connection and try again.</p></div>';
+    console.error('Nearby fetch error:', e);
+  }
+}
+
+// Fixed Client-Side Google Places fetching to bypass CORS
+async function fetchGoogleRatings(places) {
+  if (!mapsApiKey) return;
+  
+  if (!window.google || !window.google.maps || !window.google.maps.places) {
+    try {
+      await new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://maps.googleapis.com/maps/api/js?key=' + mapsApiKey + '&libraries=places';
+        script.onload = resolve;
+        script.onerror = reject;
+        document.head.appendChild(script);
+      });
+    } catch(e) {
+      console.error('Failed to load Google Maps JS API', e);
+      return;
+    }
+  }
+
+  const dummy = document.createElement('div');
+  const service = new google.maps.places.PlacesService(dummy);
+
+  // Process sequentially to avoid OVER_QUERY_LIMIT
+  for (const place of places) {
+    await new Promise(resolve => {
+      const request = {
+        location: new google.maps.LatLng(place.lat, place.lon),
+        radius: '100',
+        query: place.name // textSearch is often more forgiving than nearbySearch with keyword
+      };
+      
+      service.textSearch(request, (results, status) => {
+        if (status === google.maps.places.PlacesServiceStatus.OK && results && results.length > 0) {
+          place.googleRating = results[0].rating || null;
+          place.googleReviews = results[0].user_ratings_total || null;
+          if (results[0].opening_hours) {
+            place.openNow = typeof results[0].opening_hours.isOpen === 'function' 
+                ? results[0].opening_hours.isOpen() 
+                : results[0].opening_hours.open_now;
+          }
+        }
+        setTimeout(resolve, 200); // 200ms delay between requests to stay well within limits
+      });
+    });
+  }
+}
+
+function renderNearbyPlacesList() {
+  const listEl = document.getElementById('nearby-places-list');
+  const filtered = nearbyActiveCategory === 'all'
+    ? nearbyPlaces
+    : nearbyPlaces.filter(function(p) { return p.category === nearbyActiveCategory; });
+
+  if (!filtered.length) {
+    const catName = (NEARBY_CATEGORIES.find(function(c) { return c.id === nearbyActiveCategory; }) || {}).label || 'places';
+    listEl.innerHTML = '<div class="nearby-empty"><div class="icon">🔍</div><p>No ' + catName + ' found. Try a wider radius or different category.</p></div>';
+    return;
+  }
+
+  listEl.innerHTML = filtered.slice(0, 40).map(function(p) {
+    const safeName = p.name.replace(/'/g,"'").replace(/"/g,'"');
+    const googleUrl = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.name + ' ' + p.categoryLabel);
+    const dirUrl = 'https://www.google.com/maps/dir/?api=1&destination=' + p.lat + ',' + p.lon;
+
+    let cuisineHtml = p.cuisine ? '<span>🍴 ' + p.cuisine.replace(/;/g,', ') + '</span>' : '';
+    let hoursHtml = (p.openingHours && !p.googleRating) ? '<span>🕐 ' + p.openingHours + '</span>' : '';
+    let phoneHtml = p.phone ? '<span>📞 ' + p.phone + '</span>' : '';
+    let openTag = p.openNow === true ? '<span class="open-tag open">Open Now</span>' : p.openNow === false ? '<span class="open-tag closed">Closed</span>' : '';
+
+    return '<div class="nearby-place-card" onclick="nearbyFlyTo(' + p.lat + ',' + p.lon + ')">' +
+      '<div class="nearby-place-icon" style="background:' + p.categoryColor + '22;color:' + p.categoryColor + '">' + p.categoryIcon + '</div>' +
+      '<div class="nearby-place-body">' +
+        '<div class="nearby-place-name">' + p.name + '</div>' +
+        '<div class="nearby-place-meta">' +
+          '<span class="nearby-type-badge" style="background:' + p.categoryColor + '22;color:' + p.categoryColor + '">' + p.categoryLabel + '</span>' +
+          '<span class="nearby-dist-tag">📍 ' + fmtDist(p.distance) + '</span>' +
+          openTag +
+        '</div>' +
+        (p.googleRating ? renderStarRating(p.googleRating, p.googleReviews) : '') +
+        '<div class="nearby-extra">' + cuisineHtml + hoursHtml + phoneHtml + '</div>' +
+      '</div>' +
+      '<div class="nearby-place-acts">' +
+        '<a href="' + dirUrl + '" target="_blank" class="btn btn-teal btn-sm" onclick="event.stopPropagation()" title="Get Directions">🗺 Go</a>' +
+        '<a href="' + googleUrl + '" target="_blank" class="btn btn-outline btn-sm" onclick="event.stopPropagation()" style="font-size:0.7rem">G Maps</a>' +
+        '<button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();addNearbyToItinerary(\'' + safeName + '\',' + p.lat + ',' + p.lon + ')" style="font-size:0.7rem">+ Plan</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+window.nearbyFlyTo = function(lat, lon) {
+  if (nearbyMap) nearbyMap.flyTo([lat, lon], 17, { duration:0.8 });
+};
+
+window.addNearbyToItinerary = async function(name, lat, lon) {
+  try {
+    const ref = db.collection('trips').doc(currentTrip.id)
+      .collection('itinerary').doc('day' + currentDay);
+    const doc = await ref.get();
+    const places = doc.exists ? (doc.data().places||[]) : [];
+    places.push({ name:name, lat:lat, lon:lon, notes:'' });
+    await ref.set({ day:currentDay, places }, { merge:true });
+    showToast(name + ' added to Day ' + currentDay + '! 📍', 'success');
+    renderItineraryMarkers();
+  } catch(e) { showToast('Error adding to itinerary','error'); }
+};
+
+function renderNearbyStats() {
+  const el = document.getElementById('nearby-stats-bar');
+  if (!el) return;
+  const catCounts = {};
+  NEARBY_CATEGORIES.filter(function(c) { return c.tags.length; }).forEach(function(c) { catCounts[c.id] = 0; });
+  nearbyPlaces.forEach(function(p) { if (catCounts[p.category] !== undefined) catCounts[p.category]++; });
+
+  const chips = Object.entries(catCounts)
+    .filter(function(e) { return e[1] > 0; })
+    .map(function(e) {
+      const cat = NEARBY_CATEGORIES.find(function(c) { return c.id === e[0]; });
+      return '<span class="nearby-stat-chip" style="background:' + cat.color + '22;color:' + cat.color + '" onclick="setNearbyCategory(\'' + e[0] + '\')">' + cat.icon + ' ' + e[1] + ' ' + cat.label + '</span>';
+    }).join('');
+
+  el.innerHTML = '<div class="nearby-stats-header"><div class="nearby-found-count">Found <strong>' + nearbyPlaces.length + '</strong> places nearby</div>' + (mapsApiKey ? '<div class="google-reviews-badge"><div class="google-g"></div> Google Reviews Active</div>' : '') + '</div><div class="nearby-stat-chips">' + chips + '</div>';
+  el.style.display = 'block';
+}
+
+function updateNearbyMapMarkers() {
+  if (!nearbyMap) return;
+  nearbyMarkers.forEach(function(m) { m.remove(); });
+  nearbyMarkers = [];
+
+  const filtered = nearbyActiveCategory === 'all'
+    ? nearbyPlaces
+    : nearbyPlaces.filter(function(p) { return p.category === nearbyActiveCategory; });
+
+  filtered.forEach(function(p) {
+    const googleUrl = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.name + ' ' + p.categoryLabel);
+    const dirUrl = 'https://www.google.com/maps/dir/?api=1&destination=' + p.lat + ',' + p.lon;
+
+    const m = L.marker([p.lat, p.lon], {
+      icon: L.divIcon({
+        className:'',
+        html: '<div style="background:' + p.categoryColor + ';width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,0.85);display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 3px 8px rgba(0,0,0,0.5);">' + p.categoryIcon + '</div>',
+        iconAnchor:[15,15]
+      })
+    }).addTo(nearbyMap);
+
+    const ratingHtml = p.googleRating ? '<div style="color:#F5A623;margin-bottom:4px">' + '★'.repeat(Math.round(p.googleRating)) + ' ' + p.googleRating.toFixed(1) + (p.googleReviews ? ' (' + p.googleReviews + ')' : '') + '</div>' : '';
+
+    m.bindPopup('<div style="font-family:Nunito,sans-serif;min-width:160px;padding:4px">' +
+      '<div style="font-weight:700;font-size:0.9rem;margin-bottom:3px">' + p.name + '</div>' +
+      '<div style="font-size:0.75rem;color:#999;margin-bottom:5px">' + p.categoryLabel + ' · ' + fmtDist(p.distance) + '</div>' +
+      ratingHtml +
+      (p.cuisine ? '<div style="font-size:0.72rem;color:#888;margin-bottom:4px">🍴 ' + p.cuisine + '</div>' : '') +
+      '<div style="display:flex;gap:8px;margin-top:6px">' +
+        '<a href="' + dirUrl + '" target="_blank" style="font-size:0.75rem;color:#2BBDAB;font-weight:600">🗺 Directions</a>' +
+        '<a href="' + googleUrl + '" target="_blank" style="font-size:0.75rem;color:#E8C47B;font-weight:600">Google Maps</a>' +
+      '</div>' +
+    '</div>');
+    nearbyMarkers.push(m);
+  });
+}
+
+document.getElementById('search-nearby-btn').addEventListener('click', function() {
+  nearbyDestCoords = null;
+  fetchNearbyPlaces();
+});
+
+document.getElementById('save-maps-key-btn').addEventListener('click', function() {
+  const key = document.getElementById('maps-api-key-input').value.trim();
+  mapsApiKey = key;
+  try { localStorage.setItem('tm_maps_api_key', key); } catch(e) {}
+  closeModal('maps-key-modal');
+  updateNearbyApiNotice();
+  if (key) { showToast('Google Reviews enabled! ⭐', 'success'); }
+});
+
+document.getElementById('clear-maps-key-btn').addEventListener('click', function() {
+  mapsApiKey = '';
+  try { localStorage.removeItem('tm_maps_api_key'); } catch(e) {}
+  document.getElementById('maps-api-key-input').value = '';
+  closeModal('maps-key-modal');
+  updateNearbyApiNotice();
+  showToast('API key cleared', 'success');
+});
+
+// ==================== PDF EXPORT ====================
+document.getElementById('export-pdf-btn').addEventListener('click', () => generatePDF('full'));
+document.getElementById('export-packing-btn').addEventListener('click', () => generatePDF('packing'));
+document.getElementById('export-budget-btn').addEventListener('click', () => generatePDF('budget'));
+
+async function generatePDF(type) {
+  showToast('Generating PDF... 📄','info');
+
+  try {
+    const sym = currencySymbol(currentTrip.currency||'USD');
+
+    // Get itinerary data
+    const iterSnap = await db.collection('trips').doc(currentTrip.id).collection('itinerary').get();
+    const itineraryData = {};
+    iterSnap.docs.forEach(d => { itineraryData[d.id] = d.data(); });
+
+    // Get packing items
+    const packSnap = await db.collection('trips').doc(currentTrip.id).collection('packingItems').get();
+    const packItems = packSnap.docs.map(d=>d.data());
+
+    // Get budget
+    const budgSnap = await db.collection('trips').doc(currentTrip.id).collection('budgetCategories').get();
+    const budgetData = {};
+    budgSnap.docs.forEach(d => { budgetData[d.data().category] = d.data(); });
+
+    // Get expenses
+    const expSnap = await db.collection('trips').doc(currentTrip.id).collection('expenses').get();
+    const expenses = expSnap.docs.map(d=>d.data());
+
+    const days = currentTrip.startDate && currentTrip.endDate
+      ? daysBetween(currentTrip.startDate, currentTrip.endDate) : 1;
+
+    let html = '';
+
+    if (type==='full' || type==='full') {
+      // Cover page
+      html += `
+        <div style="text-align:center;padding:40px 0;border-bottom:3px solid #C9931A;margin-bottom:30px">
+          <div style="font-size:4rem">${currentTrip.emoji||'✈'}</div>
+          <h1 style="font-family:'Cormorant Garamond',serif;font-size:3rem;color:#1a1a1a;margin:12px 0">${currentTrip.name}</h1>
+          <p style="font-size:1.1rem;color:#6b7280">📍 ${currentTrip.destination}</p>
+          <p style="color:#6b7280;margin-top:8px">📅 ${currentTrip.startDate||'TBD'} → ${currentTrip.endDate||'TBD'} · ${days} Days</p>
+          <p style="color:#C9931A;font-weight:700;margin-top:6px">${getTripTypeLabel(currentTrip.tripType)}</p>
+        </div>
+      `;
+
+      // Itinerary table
+      html += `<h2>Day-by-Day Itinerary</h2>`;
+      for (let i=1; i<=days; i++) {
+        const dayData = itineraryData[`day${i}`];
+        const places = dayData?.places || [];
+        let dateStr = '';
+        if (currentTrip.startDate) {
+          const d = new Date(currentTrip.startDate);
+          d.setDate(d.getDate()+i-1);
+          dateStr = d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+        }
+        html += `
+          <div class="pdf-section">
+            <h3 style="color:#1a1a1a;margin:16px 0 8px;font-size:1rem">Day ${i}${dateStr?': '+dateStr:''}</h3>
+            ${places.length ? `
+              <table><tr><th>#</th><th>Place</th><th>Notes</th></tr>
+              ${places.map((p,j)=>`<tr><td>${j+1}</td><td>${p.name}</td><td>${p.notes||'—'}</td></tr>`).join('')}
+              </table>` : '<p style="color:#9ca3af;font-size:0.85rem">No places planned for this day.</p>'}
+          </div>
+        `;
+      }
+    }
+
+    if (type==='full' || type==='packing') {
+      // Packing list
+      html += `<h2 style="${type==='packing'?'margin-top:0':''}">Packing List</h2>`;
+      const cats = [...new Set(packItems.map(i=>i.category))];
+      cats.forEach(cat => {
+        const catItems = packItems.filter(i=>i.category===cat);
+        html += `
+          <h3 style="color:#6b7280;margin:12px 0 6px;font-size:0.9rem;text-transform:uppercase">${cat}</h3>
+          <table><tr><th>☐</th><th>Item</th><th>Assigned To</th></tr>
+          ${catItems.map(i=>`<tr><td>${i.packed?'☑':'☐'}</td><td>${i.name}</td><td>${i.assignedTo||'—'}</td></tr>`).join('')}
+          </table>
+        `;
+      });
+    }
+
+    if (type==='full' || type==='budget') {
+      // Budget summary
+      let total=0,spent=0;
+      html += `<h2 style="${type==='budget'?'margin-top:0':''}">Budget Summary</h2>`;
+      html += `<table><tr><th>Category</th><th>Budgeted</th><th>Spent</th><th>Difference</th></tr>`;
+      BUDGET_CATEGORIES.forEach(cat => {
+        const d = budgetData[cat]||{budgeted:0,spent:0};
+        const diff = d.budgeted - d.spent;
+        total+=d.budgeted; spent+=d.spent;
+        html += `<tr>
+          <td>${cat}</td>
+          <td>${sym}${d.budgeted.toFixed(0)}</td>
+          <td>${sym}${d.spent.toFixed(0)}</td>
+          <td style="color:${diff<0?'#dc2626':'#16a34a'}">${diff<0?'−':'+'}${sym}${Math.abs(diff).toFixed(0)}</td>
+        </tr>`;
+      });
+      html += `<tr style="font-weight:700;background:#f5f5f5">
+        <td>TOTAL</td><td>${sym}${total.toFixed(0)}</td><td>${sym}${spent.toFixed(0)}</td>
+        <td style="color:${total-spent<0?'#dc2626':'#16a34a'}">${total-spent<0?'−':'+'}${sym}${Math.abs(total-spent).toFixed(0)}</td>
+      </tr></table>`;
+
+      if (expenses.length) {
+        html += `<h2>Expense Log</h2><table><tr><th>Date</th><th>Description</th><th>Category</th><th>Amount</th></tr>`;
+        expenses.forEach(e => {
+          html += `<tr><td>${e.date||''}</td><td>${e.title}</td><td>${e.category}</td><td>${sym}${parseFloat(e.amount||0).toFixed(0)}</td></tr>`;
+        });
+        html += '</table>';
+      }
+    }
+
+    const preview = document.getElementById('pdf-preview');
+    preview.innerHTML = html;
+    preview.style.display = 'block';
+    document.getElementById('pdf-action-bar').style.display = 'block';
+
+    // Generate actual PDF
+    const {jsPDF} = window.jspdf;
+    const pdf = new jsPDF('p','mm','a4');
+    await pdf.html(preview, {
+      callback: (doc) => {
+        doc.save(`${currentTrip.name.replace(/\s+/g,'_')}_${type}.pdf`);
+      },
+      x:10, y:10, width:190, windowWidth:700,
+      autoPaging:'text'
+    });
+    showToast('PDF downloaded! 📄','success');
+  } catch(e) {
+    showToast('Error generating PDF: '+e.message,'error');
+  }
+}
+
+document.getElementById('download-pdf-btn').addEventListener('click', () => {
+  const preview = document.getElementById('pdf-preview');
+  if (!preview.innerHTML) { showToast('Generate a preview first','error'); return; }
+  const {jsPDF} = window.jspdf;
+  const pdf = new jsPDF('p','mm','a4');
+  pdf.html(preview, {
+    callback:(doc) => doc.save(`${(currentTrip?.name||'trip').replace(/\s+/g,'_')}_itinerary.pdf`),
+    x:10, y:10, width:190, windowWidth:700, autoPaging:'text'
+  });
+});
+
+// ==================== MODALS CLOSE ====================
+document.querySelectorAll('[data-close]').forEach(btn => {
+  btn.addEventListener('click', () => closeModal(btn.dataset.close));
+});
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) overlay.classList.add('hidden');
+  });
+});
+
+// ==================== DIARY & PHOTO UPLOAD ====================
+
+// Global state
+let diaryUploading = false;
+let uploadQueue = [];
+let totalUploadBytes = 0;
+let uploadedBytes = 0;
+
+// Diary photo card template
+const photoCardTemplate = (photo) => `
+  <div class="photo-card" data-photo-id="${photo.id}">
+    <img src="${photo.thumbUrl}" 
+         data-full="${photo.fullUrl || photo.thumbUrl}" 
+         data-photo-id="${photo.id}"
+         class="photo-thumb" 
+         loading="lazy" 
+         onclick="openPhotoGallery(this)"
+         alt="${photo.filename || 'Trip photo'}">
+    <div class="photo-meta">
+      <div class="photo-date">${formatDate(photo.uploadDate)}</div>
+      <div class="photo-tags">
+        ${photo.tags && photo.tags.length ? 
+          photo.tags.map(tag => `<span class="tag-badge ${tag === 'geotagged' ? 'tag-geotagged' : 'tag-new'}">${tag}</span>`).join('') : 
+          '<span class="tag-badge tag-new">New</span>'
+        }
+      </div>
+      <div class="photo-actions">
+        <button class="btn btn-teal btn-sm geotag-btn" onclick="openGeotagModal('${photo.id}')">📍 Geotag</button>
+        <button class="btn btn-ghost btn-sm" onclick="editPhotoCaption('${photo.id}')">✏ Edit</button>
+      </div>
+    </div>
+  </div>
+`;
+
+// 3. handlePhotoUpload(files)
+async function handlePhotoUpload(files) {
+  // EARLY VALIDATION
+  if (diaryUploading) {
+    showToast('⏳ Upload already in progress...', 'error');
+    return;
+  }
+  if (!currentTrip?.id) {
+    showToast('🚫 Open a trip first (Dashboard → trip)', 'error');
+    return;
+  }
+
+  const images = Array.from(files).filter(f => 
+    f.type.startsWith('image/') && f.size < 50*1024*1024 // <50MB
+  );
+  
+  if (!images.length) {
+    showToast('❌ Select images only (<50MB each)', 'error');
+    return;
+  }
+
+  // UI STATE
+  diaryUploading = true;
+  totalUploadBytes = 0;
+  uploadedBytes = 0;
+
+  const progressEl = document.getElementById('upload-progress-bar').parentElement;
+  progressEl.style.display = 'block';
+
+  showToast(`📤 ${images.length} photo${images.length>1?'s':''} → compressing...`, 'info');
+
+  try {
+    // PRE-COMPUTE TOTAL SIZE (for accurate progress)
+    console.log('📊 Pre-computing sizes...');
+    for (const file of images) {
+      const compressed = await imageCompression(file, {maxSizeMB:1, maxWidthOrHeight:1920});
+      const thumb = await imageCompression(file, {maxWidthOrHeight:200});
+      totalUploadBytes += compressed.size + thumb.size;
+      console.log(file.name, '→', (compressed.size/1024).toFixed(1)+'KB + thumb');
+    }
+    console.log('Total expected:', (totalUploadBytes/1024/1024).toFixed(1)+'MB');
+
+    // UPLOAD ALL PARALLEL (Firebase handles concurrency)
+    await Promise.all(images.map(file => processSingleUpload(file)));
+
+    showToast('🎉 All photos uploaded & ready!', 'success');
+    loadDiaryPhotos(); // Auto-refresh grid
+
+  } catch (err) {
+    console.error('Batch upload failed:', err);
+    showToast('❌ Batch failed: ' + err.message, 'error');
+  } finally {
+    // CLEANUP
+    diaryUploading = false;
+    totalUploadBytes = uploadedBytes = 0;
+    progressEl.style.display = 'none';
+  }
+}
+
+// Compress image to <1MB
+async function compressImage(file, options = {}) {
+  return imageCompression(file, {
+    maxSizeMB: 1,
+    maxWidthOrHeight: 1920,
+    useWebWorker: true,
+    initialQuality: 0.8,
+    ...options
+  });
+}
+
+// Create 200x200 thumbnail
+async function createThumbnail(file) {
+  return imageCompression(file, {
+    maxWidthOrHeight: 200,
+    useWebWorker: true
+  });
+}
+
+// Process single file upload
+
+async function processSingleUpload(file) {
+  if (!currentTrip?.id) {
+    throw new Error('No trip selected. Create/open a trip first.');
+  }
+
+  console.log('🔄 Processing:', file.name, '- Size:', file.size, 'bytes');
+  
+  try {
+    const storage = firebase.storage();
+    const timestamp = Date.now();
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const filename = `${currentUser.uid}_${timestamp}_${safeName}`;
+    
+    // Storage refs - FIXED PATHS
+    const photoRef = storage.ref(`trips/${currentTrip.id}/photos/${filename}`);
+    const thumbRef = storage.ref(`trips/${currentTrip.id}/photos/thumbs/${filename}`);
+
+    console.log('📁 Paths:', photoRef.fullPath, '→', thumbRef.fullPath);
+
+    // Compress FULL image (<1MB, 1920px max)
+    const compressed = await imageCompression(file, {
+      maxSizeMB: 1,
+      maxWidthOrHeight: 1920,
+      useWebWorker: true
+    });
+
+    // Create THUMB (200px)
+    const thumbBlob = await imageCompression(file, {
+      maxWidthOrHeight: 200,
+      useWebWorker: true
+    });
+
+    console.log('🗜️ Compressed:', compressed.size/1024+'KB', 'Thumb:', thumbBlob.size+'B');
+
+    // Update progress BEFORE upload
+    uploadedBytes += compressed.size + thumbBlob.size;
+    const pct = Math.min(100, (uploadedBytes / totalUploadBytes) * 100);
+    document.getElementById('upload-progress-bar').style.width = `${pct}%`;
+
+    // UPLOAD PHOTO (parallel)
+    const [photoSnap, thumbSnap] = await Promise.all([
+      photoRef.put(compressed, { contentType: file.type || 'image/jpeg' }),
+      thumbRef.put(thumbBlob, { contentType: 'image/jpeg' })
+    ]);
+
+    const fullUrl = await photoRef.getDownloadURL();
+    const thumbUrl = await thumbRef.getDownloadURL();
+
+    console.log('✅ Uploads done:', fullUrl.substring(0,60)+'...', thumbUrl.substring(0,60)+'...');
+
+    // Firestore diary entry
+    await db.collection(`trips/${currentTrip.id}/diary`).add({
+      thumbUrl,
+      fullUrl,
+      filename: file.name,
+      size: file.size,
+      uploadDate: firebase.firestore.FieldValue.serverTimestamp(),
+      location: null,
+      tags: ['new'],
+      caption: '',
+      uploadedBy: currentUser.uid
+    });
+
+    console.log('✅ Firestore diary entry saved');
+    showToast(`${file.name} ✓`, 'success');
+
+  } catch (error) {
+    console.error('❌ FAILED:', file.name, error);
+    console.error('Stack:', error.stack);
+    showToast(`❌ ${file.name}: ${error.message}`, 'error');
+    throw error; // Re-throw for handlePhotoUpload cleanup
+  }
+}
+
+
+// 6. loadDiaryPhotos()
+async function loadDiaryPhotos() {
+  if (!currentTrip?.id) {
+    console.log('⏳ No trip - skipping diary load');
+    return;
+  }
+
+  const grid = document.getElementById('diary-photos-grid');
+  grid.innerHTML = '<div style="display:grid;place-items:center;padding:3rem;color:var(--text2);font-size:1.1rem;gap:1rem"><div style="font-size:4rem">⏳</div>Loading photos...</div>';
+
+  try {
+    console.log('📸 Loading diary from:', `trips/${currentTrip.id}/diary`);
+    
+    const q = db.collection(`trips/${currentTrip.id}/diary`)
+      .orderBy('uploadDate', 'desc')
+      .limit(48); // Recent 48 photos
+
+    const snapshot = await q.get();
+
+    console.log('📸 Found:', snapshot.size, 'photos');
+
+    if (snapshot.empty) {
+      grid.innerHTML = `
+        <div style="text-align:center;padding:4rem;color:var(--text2)">
+          <div style="font-size:4rem;margin-bottom:1rem">📸</div>
+          <h3 style="font-size:1.5rem;margin-bottom:0.5rem;color:var(--text)">No trip photos yet</h3>
+          <p style="margin-bottom:2rem">Drag & drop memories above 👆</p>
+          <div style="opacity:0.6;font-size:0.9rem">Supports JPG, PNG, WebP • Auto-compresses to <1MB</div>
+        </div>
+      `;
+      return;
+    }
+
+    // RENDER CARDS
+    grid.innerHTML = '';
+    snapshot.docs.forEach(doc => {
+      const photo = { 
+        id: doc.id, 
+        ...doc.data(),
+        uploadDate: doc.data().uploadDate?.toDate ? doc.data().uploadDate.toDate() : new Date()
+      };
+      grid.insertAdjacentHTML('beforeend', photoCardTemplate(photo));
+    });
+
+    // Masonry layout
+    setTimeout(masonryReorder, 50);
+
+    if (snapshot.size > 0) {
+      showToast(`${snapshot.size} photo${snapshot.size>1?'s':''} loaded 📸`, 'success');
+    }
+
+  } catch (error) {
+    console.error('❌ loadDiaryPhotos:', error);
+    grid.innerHTML = `
+      <div style="text-align:center;padding:3rem;color:var(--coral)">
+        <div style="font-size:3rem;margin-bottom:1rem">⚠️</div>
+        <p>Failed to load photos</p>
+        <button class="btn btn-gold btn-sm" onclick="loadDiaryPhotos()">🔄 Retry</button>
+      </div>
+    `;
+  }
+}
+
+// 8. masonryReorder()
+function masonryReorder() {
+  const grid = document.getElementById('diary-photos-grid');
+  const cards = Array.from(grid.children);
+  
+  // Measure current column heights
+  const colCount = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+  const colHeights = new Array(colCount).fill(0);
+  
+  // Reorder cards to shortest column
+  cards.sort((a, b) => {
+    const aH = a.offsetHeight || 220;
+    const bH = b.offsetHeight || 220;
+    return aH - bH;
+  }).forEach(card => {
+    // Find shortest column index
+    const shortestCol = colHeights.indexOf(Math.min(...colHeights));
+    colHeights[shortestCol] += (card.offsetHeight || 220);
+    
+    // Move to end (CSS grid will balance visually)
+    grid.appendChild(card);
+  });
+}
+
+// FIXED: Drag/Drop + Click handlers (DOMContentLoaded safe)
+function initUploadHandlers() {
+  const uploadArea = document.getElementById('photo-upload-area');
+  const photoInput = document.getElementById('photo-input');
+
+  if (!uploadArea || !photoInput) {
+    console.warn('Upload elements not found - retrying...');
+    return setTimeout(initUploadHandlers, 500);
+  }
+
+  // CLICK → File picker
+  uploadArea.addEventListener('click', (e) => {
+    if (!diaryUploading) photoInput.click();
+    e.stopPropagation();
+  });
+
+  // Drag events
+  const dragEvents = ['dragenter', 'dragover', 'dragleave', 'drop'];
+  dragEvents.forEach(ev => uploadArea.addEventListener(ev, preventDefaults, false));
+
+  function preventDefaults(e) {
+    e.preventDefault(); e.stopPropagation();
+  }
+
+  // Visual feedback
+  ['dragenter', 'dragover'].forEach(ev => 
+    uploadArea.addEventListener(ev, () => uploadArea.classList.add('dragover'), false)
+  );
+  ['dragleave', 'drop'].forEach(ev => 
+    uploadArea.addEventListener(ev, () => uploadArea.classList.remove('dragover'), false)
+  );
+
+  // File input
+  photoInput.addEventListener('change', (e) => {
+    handlePhotoUpload(e.target.files);
+    e.target.value = '';
+  });
+
+  // DROP
+  uploadArea.addEventListener('drop', (e) => {
+    handlePhotoUpload(e.dataTransfer.files);
+  });
+
+  console.log('✅ Upload handlers attached');
+}
+
+// Auto-init when DOM ready (or retry)
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initUploadHandlers);
+} else {
+  initUploadHandlers();
+}
+
+// Photo gallery (basic implementation)
+window.openPhotoGallery = function(imgEl) {
+  const modal = document.createElement('div');
+  modal.className = 'modal-overlay';
+  modal.innerHTML = `
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Photo Gallery</h3>
+        <button class="modal-close" onclick="this.closest('.modal-overlay').remove()">✕</button>
+      </div>
+      <div class="gallery-container">
+        <img src="${imgEl.src}" class="gallery-image" style="display:block">
+        <button class="gallery-nav gallery-prev" onclick="changeGalleryPhoto(-1)">‹</button>
+        <button class="gallery-nav gallery-next" onclick="changeGalleryPhoto(1)">›</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+  modal.showModal = true;
+};
+
+// ==================== GEOTAG MODAL + MEMORY MAP ====================
+
+// Geotag state
+let currentGeotagPhotoId = null;
+let geotagMap = null;
+
+// 1. Open Geotag Modal (Step 6.1)
+window.openGeotagModal = async function(photoId) {
+  currentGeotagPhotoId = photoId;
+  
+  // Create modal
+  const modal = document.createElement('div');
+  modal.id = 'geotag-modal';
+  modal.className = 'modal-overlay';
+  modal.innerHTML = `
+    <div class="modal" style="max-width:95vw;max-height:95vh;width:900px;height:80vh;">
+      <div class="modal-header">
+        <h3>📍 Geotag Photo</h3>
+        <button class="modal-close" onclick="closeGeotagModal()">✕</button>
+      </div>
+      <div style="display:flex;height:calc(100% - 70px);gap:20px;">
+        <!-- Photo preview -->
+        <div style="flex:0 0 280px;background:var(--surface2);border-radius:var(--radius-sm);overflow:hidden;border:1px solid var(--border);">
+          <img id="geotag-photo-preview" style="width:100%;height:300px;object-fit:cover;">
+          <div style="padding:16px;">
+            <strong>📸 ${currentGeotagPhotoId}</strong>
+            <p style="color:var(--text2);font-size:0.85rem;margin-top:4px;">Pick location on map → Save</p>
+          </div>
+        </div>
+        <!-- Map -->
+        <div style="flex:1;position:relative;">
+          <div id="geotag-map" style="height:100%;border-radius:var(--radius-sm);border:1px solid var(--border);"></div>
+          <div style="position:absolute;bottom:16px;left:16px;right:16px;display:flex;gap:12px;">
+            <button class="btn btn-ghost btn-sm flex-1" onclick="useCurrentLocation()">📱 Use GPS</button>
+            <button class="btn btn-gold btn-sm flex-1" onclick="saveGeotagLocation()" id="save-geotag-btn">💾 Save Location</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+  
+  // Load photo preview
+  const photoDoc = await db.collection(`trips/${currentTrip.id}/diary`).doc(photoId).get();
+  if (photoDoc.exists) {
+    const photo = photoDoc.data();
+    document.getElementById('geotag-photo-preview').src = photo.thumbUrl;
+  }
+  
+  // Init map (center on trip dest or world)
+  initGeotagMap();
+};
+
+// Close geotag modal
+window.closeGeotagModal = function() {
+  if (geotagMap) {
+    geotagMap.remove();
+    geotagMap = null;
+  }
+  const modal = document.getElementById('geotag-modal');
+  if (modal) modal.remove();
+};
+
+// Init Leaflet map for geotag
+function initGeotagMap() {
+  const mapEl = document.getElementById('geotag-map');
+  if (geotagMap) geotagMap.remove();
+  
+  geotagMap = L.map(mapEl, {
+    zoomControl: true,
+    attributionControl: false
+  }).setView([20, 78], 4); // India default
+  
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    maxZoom: 19
+  }).addTo(geotagMap);
+  
+  // Click to pick location
+  let selectedMarker = null;
+  geotagMap.on('click', function(e) {
+    // Remove old marker
+    if (selectedMarker) geotagMap.removeLayer(selectedMarker);
+    
+    // Add new
+    selectedMarker = L.marker(e.latlng, {
+      icon: L.divIcon({
+        className: '',
+        html: '<div style="background:var(--gold);width:24px;height:24px;border-radius:50%;border:4px solid #fff;box-shadow:0 4px 16px rgba(232,196,123,0.6);animation:pulse 2s infinite;"></div>',
+        iconAnchor: [12, 12]
+      })
+    }).addTo(geotagMap);
+    
+    // Store coords
+    window.geotagSelectedCoords = e.latlng;
+    document.getElementById('save-geotag-btn').disabled = false;
+    showToast('📍 Clicked: ' + e.latlng.lat.toFixed(4) + ', ' + e.latlng.lng.toFixed(4));
+  });
+  
+  // Try trip destination
+  geocodeAndMark(currentTrip.destination, geotagMap, false);
+}
+
+// Save geotag location to Firestore
+window.saveGeotagLocation = async function() {
+  if (!window.geotagSelectedCoords || !currentGeotagPhotoId) {
+    showToast('Pick a location on map first 📍', 'error');
+    return;
+  }
+  
+  try {
+    await db.collection(`trips/${currentTrip.id}/diary`).doc(currentGeotagPhotoId).update({
+      location: {
+        lat: window.geotagSelectedCoords.lat,
+        lon: window.geotagSelectedCoords.lng
+      },
+      tags: firebase.firestore.FieldValue.arrayUnion('geotagged')
+    });
+    
+    showToast('✅ Location saved! Refresh Memory Map 🗺️', 'success');
+    closeGeotagModal();
+    loadDiaryPhotos(); // Refresh badges
+    
+  } catch (error) {
+    showToast('Error saving location: ' + error.message, 'error');
+  }
+};
+
+// Use device GPS
+window.useCurrentLocation = function() {
+  if (!navigator.geolocation) {
+    showToast('GPS not supported', 'error');
+    return;
+  }
+  
+  showToast('🔍 Getting GPS location...');
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      const {latitude, longitude} = pos.coords;
+      if (geotagMap) {
+        geotagMap.flyTo([latitude, longitude], 16);
+        
+        // Auto-place marker
+        if (window.geotagSelectedCoords) {
+          if (geotagMap) geotagMap.removeLayer(window.selectedMarker);
+        }
+        
+        window.selectedMarker = L.marker([latitude, longitude], {
+          icon: L.divIcon({
+            html: '<div style="background:var(--teal);width:24px;height:24px;border-radius:50%;border:4px solid #fff;box-shadow:0 4px 16px rgba(43,189,171,0.6);animation:pulse 2s infinite;"></div>',
+            iconAnchor: [12, 12]
+          })
+        }).addTo(geotagMap);
+        
+        window.geotagSelectedCoords = {lat: latitude, lng: longitude};
+        document.getElementById('save-geotag-btn').disabled = false;
+        showToast(`✅ GPS: ${latitude.toFixed(4)}, ${longitude.toFixed(4)} 📱`);
+      }
+    },
+    err => showToast('GPS failed: ' + err.message, 'error'),
+    {enableHighAccuracy: true, timeout: 10000}
+  );
+};
+
+// ==================== MEMORY MAP ====================
+
+// Memory map state
+let memoryMap = null;
+let memoryMarkers = [];
+let memoryMarkerCluster = null;
+let memoryClusteringEnabled = true;
+
+// Init memory map (Step 6.2)
+async function initMemoryMap() {
+  const container = document.getElementById('memory-map-photos');
+  if (memoryMap) {
+    memoryMap.remove();
+  }
+  
+  memoryMap = L.map(container, {
+    zoomControl: true,
+    attributionControl: false
+  }).setView([20, 78], 4);
+  
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    maxZoom: 19
+  }).addTo(memoryMap);
+  
+  // Load geotagged photos
+  await loadMemoryMapPhotos();
+  
+  // Controls
+  document.getElementById('map-refresh-btn').onclick = loadMemoryMapPhotos;
+  document.getElementById('map-toggle-clusters').onclick = toggleMemoryClusters;
+  
+  // Date filters
+  ['map-date-from', 'map-date-to'].forEach(id => {
+    document.getElementById(id).onchange = loadMemoryMapPhotos;
+  });
+}
+
+// Load geotagged photos as markers (Step 6.2)
+async function loadMemoryMapPhotos() {
+  if (!memoryMap || !currentTrip?.id) return;
+  
+  // Clear existing
+  memoryMarkers.forEach(m => memoryMap.removeLayer(m));
+  if (memoryMarkerCluster) memoryMap.removeLayer(memoryMarkerCluster);
+  memoryMarkers = [];
+  
+  try {
+    // Build date filter
+    const fromDate = document.getElementById('map-date-from').value;
+    const toDate = document.getElementById('map-date-to').value;
+    let query = db.collection(`trips/${currentTrip.id}/diary`)
+      .where('location', '!=', null)
+      .orderBy('uploadDate', 'desc')
+      .limit(200);
+    
+    // Date range filter
+    if (fromDate && toDate) {
+      query = query.where('uploadDate', '>=', new Date(fromDate))
+                   .where('uploadDate', '<=', new Date(toDate + 'T23:59:59'));
+    } else if (fromDate) {
+      query = query.where('uploadDate', '>=', new Date(fromDate));
+    } else if (toDate) {
+      query = query.where('uploadDate', '<=', new Date(toDate + 'T23:59:59'));
+    }
+    
+    const snapshot = await query.get();
+    
+    if (snapshot.empty) {
+      showToast('No geotagged photos in date range 📸', 'info');
+      return;
+    }
+    
+    snapshot.docs.forEach(doc => {
+      const photo = { id: doc.id, ...doc.data() };
+      if (photo.location?.lat && photo.location?.lon) {
+        addMemoryMapMarker(photo);
+      }
+    });
+    
+    // Cluster if enabled
+    if (memoryClusteringEnabled && memoryMarkers.length > 10) {
+      memoryMarkerCluster = L.markerClusterGroup({
+        iconCreateFunction: cluster => {
+          return L.divIcon({
+            html: `<div style="background:var(--gold);width:40px;height:40px;border-radius:50%;border:4px solid #fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;color:#0A1628;box-shadow:0 6px 20px rgba(232,196,123,0.5);">${cluster.getChildCount()}</div>`,
+            iconSize: [40, 40],
+            iconAnchor: [20, 20]
+          });
+        }
+      });
+      memoryMarkers.forEach(marker => memoryMarkerCluster.addLayer(marker));
+      memoryMap.addLayer(memoryMarkerCluster);
+    } else {
+      memoryMarkers.forEach(marker => memoryMap.addLayer(marker));
+    }
+    
+    // Fit bounds if markers exist
+    if (memoryMarkers.length > 0) {
+      const group = memoryClusteringEnabled ? memoryMarkerCluster : L.featureGroup(memoryMarkers);
+      memoryMap.fitBounds(group.getBounds(), { padding: [20, 20] });
+    }
+    
+    showToast(`${memoryMarkers.length} geotagged photos loaded 🗺️`, 'success');
+    
+  } catch (error) {
+    console.error('Memory map load error:', error);
+    showToast('Error loading memory map', 'error');
+  }
+}
+
+// Add single photo marker
+function addMemoryMapMarker(photo) {
+  const { lat, lon } = photo.location;
+  
+  const marker = L.marker([lat, lon], {
+    icon: L.divIcon({
+      className: 'photo-marker',
+      html: `
+        <div style="position:relative;width:44px;height:44px;">
+          <img src="${photo.thumbUrl}" style="width:44px;height:44px;border-radius:50%;object-fit:cover;border:3px solid #fff;box-shadow:0 4px 16px rgba(0,0,0,0.4);">
+          <div style="position:absolute;top:-4px;right:-4px;background:var(--teal);color:white;width:20px;height:20px;border-radius:50%;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(43,189,171,0.4);">📸</div>
+        </div>
+      `,
+      iconAnchor: [22, 44],
+      popupAnchor: [0, -40]
+    })
+  }).addTo(memoryMap); // Don't add yet - collect in memoryMarkers
+  
+  marker.bindPopup(`
+    <div style="width:280px;font-family:Nunito,sans-serif;">
+      <img src="${photo.thumbUrl}" style="width:100%;height:180px;object-fit:cover;border-radius:var(--radius-sm);margin-bottom:12px;">
+      <div style="font-weight:700;font-size:1rem;margin-bottom:6px;">📸 ${photo.filename || 'Trip photo'}</div>
+      ${photo.caption ? `<p style="color:var(--text2);font-size:0.88rem;margin-bottom:8px;">${photo.caption}</p>` : ''}
+      <div style="font-size:0.85rem;color:var(--text2);">${formatDate(photo.uploadDate)}</div>
+      ${photo.location ? `<div style="font-size:0.75rem;color:var(--text3);margin-top:4px;">📍 ${photo.location.lat.toFixed(4)}, ${photo.location.lon.toFixed(4)}</div>` : ''}
+      <div style="margin-top:12px;display:flex;gap:8px;">
+        <a href="${photo.fullUrl}" target="_blank" class="btn btn-teal btn-sm" style="flex:1;font-size:0.75rem;">🔍 View Full</a>
+      </div>
+    </div>
+  `);
+  
+  memoryMarkers.push(marker);
+}
+
+// Toggle clustering
+window.toggleMemoryClusters = function() {
+  memoryClusteringEnabled = !memoryClusteringEnabled;
+  const btn = document.getElementById('map-toggle-clusters');
+  btn.textContent = memoryClusteringEnabled ? '📍 Toggle Clusters' : '📍 Show Clusters';
+  loadMemoryMapPhotos(); // Reload
+};
+
+// ==================== PHOTO GALLERY (Step 6.3) ====================
+let currentGalleryPhotos = [];
+let currentGalleryIndex = 0;
+
+window.openPhotoGallery = function(imgEl) {
+  // Collect all photos from grid
+  currentGalleryPhotos = Array.from(document.querySelectorAll('.photo-card')).map(card => ({
+    id: card.dataset.photoId,
+    thumb: card.querySelector('.photo-thumb').src,
+    full: card.querySelector('.photo-thumb').dataset.full
+  }));
+  
+  currentGalleryIndex = currentGalleryPhotos.findIndex(p => p.id === imgEl.dataset.photoId);
+  
+  const modal = document.createElement('div');
+  modal.id = 'photo-gallery-modal';
+  modal.className = 'modal-overlay';
+  modal.innerHTML = `
+    <div class="modal">
+      <div class="modal-header">
+        <h3>📸 Photo Gallery (${currentGalleryIndex + 1} / ${currentGalleryPhotos.length})</h3>
+        <button class="modal-close" onclick="document.getElementById('photo-gallery-modal').remove()">✕</button>
+      </div>
+      <div class="gallery-container">
+        <img id="gallery-main-image" src="${currentGalleryPhotos[currentGalleryIndex]?.full || ''}" class="gallery-image">
+        <button class="gallery-nav gallery-prev" onclick="changeGalleryPhoto(-1)">‹</button>
+        <button class="gallery-nav gallery-next" onclick="changeGalleryPhoto(1)">›</button>
+        <div class="gallery-thumbs" id="gallery-thumbs"></div>
+      </div>
+    </div>
+  `;
+  
+  document.body.appendChild(modal);
+  renderGalleryThumbs();
+  updateGalleryMain();
+};
+
+function renderGalleryThumbs() {
+  const thumbsEl = document.getElementById('gallery-thumbs');
+  thumbsEl.innerHTML = currentGalleryPhotos.map((photo, i) => `
+    <img src="${photo.thumb}" class="gallery-thumb ${i === currentGalleryIndex ? 'active' : ''}" 
+         onclick="currentGalleryIndex=${i}; renderGalleryThumbs(); updateGalleryMain();" 
+         data-index="${i}">
+  `).join('');
+}
+
+function updateGalleryMain() {
+  const mainImg = document.getElementById('gallery-main-image');
+  const photo = currentGalleryPhotos[currentGalleryIndex];
+  if (photo) {
+    mainImg.src = photo.full;
+    mainImg.onerror = () => mainImg.src = photo.thumb; // Fallback
+  }
+  document.querySelector('h3').textContent = `📸 Photo Gallery (${currentGalleryIndex + 1} / ${currentGalleryPhotos.length})`;
+}
+
+window.changeGalleryPhoto = function(direction) {
+  currentGalleryIndex = (currentGalleryIndex + direction + currentGalleryPhotos.length) % currentGalleryPhotos.length;
+  renderGalleryThumbs();
+  updateGalleryMain();
+};
+
+// Caption editor (basic)
+window.editPhotoCaption = async function(photoId) {
+  const caption = prompt('Photo caption:', '');
+  if (caption !== null && caption.trim()) {
+    await db.collection(`trips/${currentTrip.id}/diary`).doc(photoId).update({
+      caption: caption.trim()
+    });
+    showToast('Caption saved! ✏️', 'success');
+    loadDiaryPhotos();
+  }
+};
+
+
+
+// ==================== VOICE MEMORY ====================
+// Uses Web Speech API for simple offline transcript (no backend). Stores transcript into Firestore.
+let voiceRecording = false;
+let voiceTimerInterval = null;
+let voiceStartTs = 0;
+let voiceTimeoutMs = 30000;
+let speechRec = null;
+
+function updateVoiceTimer() {
+  if (!voiceRecording) return;
+  const elapsed = Math.max(0, Date.now() - voiceStartTs);
+  const secs = Math.floor(elapsed / 1000);
+  document.getElementById('voice-timer').textContent = `${secs}s`;
+}
+
+window.startVoiceRecording = async function() {
+  if (voiceRecording) return;
+  if (!currentTrip?.id) {
+    showToast('Open a trip first (Dashboard → trip)', 'error');
+    return;
+  }
+
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    showToast('Voice recording not supported in this browser.', 'error');
+    return;
+  }
+
+  // UI
+  voiceRecording = true;
+  document.getElementById('voice-status').textContent = 'Listening... speak clearly.';
+  document.getElementById('voice-record-btn').style.display = 'none';
+  document.getElementById('voice-stop-btn').style.display = 'inline-flex';
+  document.getElementById('voice-timer').textContent = '0s';
+
+  voiceStartTs = Date.now();
+  voiceTimerInterval = setInterval(updateVoiceTimer, 250);
+
+  const recognition = new SpeechRecognition();
+  speechRec = recognition;
+  recognition.lang = 'en-US';
+  recognition.interimResults = true;
+  recognition.continuous = false;
+
+  let finalTranscript = '';
+
+  recognition.onresult = (event) => {
+    let interim = '';
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const res = event.results[i];
+      if (res.isFinal) finalTranscript += res[0].transcript + ' ';
+      else interim += res[0].transcript;
+    }
+
+    const status = (finalTranscript + interim).trim();
+    document.getElementById('voice-status').textContent = status ? `Heard: “${status.slice(0, 120)}${status.length > 120 ? '…' : ''}”` : 'Listening...';
+  };
+
+  recognition.onerror = (e) => {
+    console.error('SpeechRecognition error:', e);
+    stopVoiceRecording({ persist: false });
+    showToast('Voice recording failed: ' + (e.error || 'unknown error'), 'error');
+  };
+
+  recognition.onend = () => {
+    // If ended naturally before manual stop, persist what we have.
+    if (voiceRecording) {
+      stopVoiceRecording({ persist: true, transcript: finalTranscript });
+    }
+  };
+
+  // Auto-stop timer
+  setTimeout(() => {
+    if (!voiceRecording) return;
+    stopVoiceRecording({ persist: true, transcript: finalTranscript });
+  }, voiceTimeoutMs);
+
+  try {
+    recognition.start();
+  } catch (e) {
+    stopVoiceRecording({ persist: false });
+    showToast('Could not start recording.', 'error');
+  }
+};
+
+window.stopVoiceRecording = async function(opts = {}) {
+  if (!voiceRecording) return;
+  voiceRecording = false;
+
+  if (voiceTimerInterval) {
+    clearInterval(voiceTimerInterval);
+    voiceTimerInterval = null;
+  }
+
+  const transcript = (opts.transcript ?? '').toString().trim();
+
+  // UI
+  document.getElementById('voice-status').textContent = 'Stopping...';
+  document.getElementById('voice-record-btn').style.display = 'inline-flex';
+  document.getElementById('voice-stop-btn').style.display = 'none';
+
+  try {
+    if (speechRec) {
+      speechRec.onresult = null;
+      speechRec.onerror = null;
+      speechRec.onend = null;
+      speechRec.stop();
+    }
+  } catch (e) {}
+
+  // Persist transcript as diary entry (shared with photo diary collection)
+  const shouldPersist = opts.persist !== false;
+  if (shouldPersist && transcript) {
+    try {
+      await db.collection(`trips/${currentTrip.id}/diary`).add({
+        thumbUrl: '',
+        fullUrl: '',
+        filename: 'voice_memory',
+        size: 0,
+        uploadDate: firebase.firestore.FieldValue.serverTimestamp(),
+        location: null,
+        tags: ['voice'],
+        caption: transcript,
+        uploadedBy: currentUser.uid,
+        kind: 'voice'
+      });
+      showToast('Voice memory saved 🗣️', 'success');
+      loadDiaryPhotos();
+    } catch (e) {
+      console.error(e);
+      showToast('Saved audio transcript failed.', 'error');
+    }
+  } else {
+    showToast('Voice memory discarded.', 'info');
+    document.getElementById('voice-status').textContent = 'Ready to record.';
+  }
+};
+
+// ==================== INIT ====================
+// Hide loader after a max of 3 seconds regardless
+setTimeout(() => {
+  document.getElementById('loader').classList.add('hidden');
+  if (!currentUser) showScreen('auth');
+}, 3000);
+
+
+</script>
+</body>
+</html>
